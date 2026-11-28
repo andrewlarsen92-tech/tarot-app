@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important} body{margin:0}</style>
+<title>Tarot Reading Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Karla:wght@400;500;700&display=swap">
+<style>
+/* Layout: a reader's workbench. Form on the left, the client's report sheet on the right; stacks on phones. */
+:root {
+  --bg: #EEECF4;
+  --panel: #FBFAFE;
+  --ink: #221B33;
+  --muted: #615878;
+  --line: #D6D0E4;
+  --plum: #5E2A67;
+  --plum-soft: #EFE3F1;
+  --gold: #9A7426;
+  --card-face: #FFFDF8;
+  --warn: #8A4B00;
+  --font-display: "Marcellus", "Cormorant Garamond", Georgia, serif;
+  --font-body: "Karla", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141020; --panel: #1E192D; --ink: #ECE6F6; --muted: #A99FC0; --line: #352D4A;
+    --plum: #D9A9DF; --plum-soft: #2F2340; --gold: #D9B66A; --card-face: #262037; --warn: #F0B566;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141020; --panel: #1E192D; --ink: #ECE6F6; --muted: #A99FC0; --line: #352D4A;
+  --plum: #D9A9DF; --plum-soft: #2F2340; --gold: #D9B66A; --card-face: #262037; --warn: #F0B566;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 20px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 400; text-wrap: balance; margin: 0; }
+header.top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 18px; }
+header.top h1 { font-size: 1.9rem; letter-spacing: .02em; }
+header.top p { margin: 0; color: var(--muted); }
+nav.tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+nav.tabs a { padding: 10px 16px; text-decoration: none; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }
+nav.tabs a[aria-current="page"] { color: var(--plum); border-color: var(--plum); }
+nav.tabs a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.bench { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: start; }
+@media (max-width: 900px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; min-width: 0; }
+.panel h2 { font-size: 1.35rem; margin-bottom: 4px; }
+.hint { color: var(--muted); font-size: .9rem; margin: 0 0 14px; }
+label { display: block; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
+input[type="text"], input[type="date"], select, textarea { width: 100%; font: inherit; font-size: .95rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+textarea { resize: vertical; min-height: 44px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 480px) { .row2 { grid-template-columns: 1fr; } }
+.stack { display: grid; gap: 14px; }
+.slot { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 8px; }
+.slot h3 { font-size: 1.1rem; color: var(--plum); }
+.pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.rev { display: inline-flex; align-items: center; gap: 6px; font-size: .88rem; color: var(--muted); white-space: nowrap; text-transform: none; letter-spacing: 0; font-weight: 500; margin: 0; }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+button { font: inherit; font-weight: 700; border-radius: 6px; padding: 9px 16px; cursor: pointer; border: 1px solid var(--plum); }
+button.primary { background: var(--plum); color: var(--panel); }
+button.ghost { background: transparent; color: var(--plum); }
+.qlist { display: grid; gap: 0; }
+.q { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 15rem); gap: 6px 14px; padding: 12px 0; border-top: 1px solid var(--line); align-items: start; }
+.q.on { background: linear-gradient(90deg, var(--plum-soft), transparent); margin-inline: -12px; padding-inline: 12px; }
+@media (max-width: 560px) { .q { grid-template-columns: minmax(0, 1fr); } }
+.q .qt { font-weight: 500; }
+.q .cat { display: inline-block; font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); font-weight: 700; margin-right: 6px; }
+.q .controls { display: grid; gap: 6px; }
+.q textarea { min-height: 38px; font-size: .88rem; }
+.q .note { grid-column: 1 / -1; }
+.q:not(.on) .note { display: none; }
+.catgroup { font-family: var(--font-display); color: var(--muted); font-size: 1rem; padding: 16px 0 4px; }
+
+/* ---- Report sheet ---- */
+.sheet { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 28px; min-width: 0; }
+.sheet .eyebrow { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+.sheet h2 { font-size: 1.8rem; margin: 4px 0 2px; }
+.sheet .meta { color: var(--muted); margin: 0 0 18px; }
+.spread { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin: 18px 0 8px; }
+.spread figure { margin: 0; display: grid; justify-items: center; gap: 6px; }
+.spread figcaption { font-family: var(--font-display); color: var(--plum); font-size: 1.05rem; }
+.entry { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; padding: 18px 0; border-top: 1px solid var(--line); }
+@media (max-width: 520px) { .entry { grid-template-columns: minmax(0, 1fr); } .entry .tcard { justify-self: center; } }
+.entry h3 { font-size: 1.25rem; }
+.entry .kw { color: var(--gold); font-size: .85rem; letter-spacing: .04em; margin: 2px 0 8px; font-weight: 700; }
+.entry p { margin: 0 0 8px; max-width: 65ch; }
+.entry .reader { font-style: italic; color: var(--muted); }
+.lean { display: inline-block; font-size: .78rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; border: 1px solid currentColor; margin-bottom: 8px; }
+.lean.pos { color: var(--plum); } .lean.mix { color: var(--gold); } .lean.neg { color: var(--muted); }
+.summary { background: var(--plum-soft); border-radius: 8px; padding: 16px 18px; margin-top: 8px; }
+.summary h3 { font-size: 1.15rem; margin-bottom: 6px; }
+.summary p { margin: 0 0 6px; max-width: 70ch; }
+.disclaimer { font-size: .8rem; color: var(--muted); margin-top: 16px; }
+.share { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; margin-top: 22px; padding-top: 18px; border-top: 1px dashed var(--line); }
+@media (max-width: 520px) { .share { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; } }
+.qr { width: 150px; height: 150px; background: #fff; padding: 6px; border-radius: 6px; }
+.qr svg { width: 100%; height: 100%; display: block; }
+.share .link { font-size: .78rem; color: var(--muted); word-break: break-all; margin: 6px 0; max-height: 4.5em; overflow: hidden; }
+.warnbox { color: var(--warn); font-size: .85rem; margin: 6px 0 0; }
+.empty { color: var(--muted); text-align: center; padding: 40px 10px; }
+
+/* ---- Card face (placeholder). Replace with your own art via CARD_ART below. ---- */
+.tcard { width: 112px; aspect-ratio: 7 / 12; max-width: 100%; border-radius: 8px; background: var(--card-face); border: 1px solid var(--gold); box-shadow: inset 0 0 0 4px var(--card-face), inset 0 0 0 5px var(--gold); display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; padding: 10px 6px; text-align: center; color: var(--ink); overflow: hidden; }
+.tcard.reversed { transform: rotate(180deg); }
+.tcard .num { font-family: var(--font-display); font-size: .8rem; color: var(--gold); letter-spacing: .08em; }
+.tcard .sym { font-size: 2.1rem; color: var(--plum); line-height: 1; }
+.tcard .nm { font-family: var(--font-display); font-size: .72rem; line-height: 1.2; }
+.tcard.art { padding: 0; box-shadow: none; display: block; }
+.tcard.art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.revtag { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+
+/* ---- Client view (what the QR code opens) ---- */
+body.client .top, body.client nav.tabs, body.client .editor, body.client .share .editor-only { display: none !important; }
+body.client .bench { grid-template-columns: minmax(0, 1fr); max-width: 780px; margin: 0 auto; }
+.clientbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 16px; }
+
+@media print {
+  body { background: #fff; color: #000; }
+  .top, nav.tabs, .editor, .btns, .clientbar, .share .btns, .noprint { display: none !important; }
+  .bench { display: block; }
+  .sheet { border: none; padding: 0; }
+  .entry { break-inside: avoid; }
+}
+@media (prefers-reduced-motion: no-preference) { .sheet { animation: rise .35s ease-out both; } @keyframes rise { from { transform: translateY(6px); } to { transform: none; } } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1 id="appName">Tarot Reading Studio</h1>
+    <p>Pick the cards you drew, then generate a report your client can scan and keep.</p>
+  </header>
+
+  <nav class="tabs" aria-label="Reading type">
+    <a href="#spread" data-view="spread">Past · Present · Future</a>
+    <a href="#questions" data-view="questions">Questions</a>
+    <a href="#setup" data-view="setup">Setup</a>
+  </nav>
+
+  <!-- PAST / PRESENT / FUTURE -->
+  <section class="bench" data-section="spread">
+    <div class="panel editor">
+      <h2>Three-card reading</h2>
+      <p class="hint">Choose the card that landed in each position. Tick “Reversed” if it came out upside down.</p>
+      <div class="stack">
+        <div class="row2">
+          <div><label for="s-client">Client name</label><input type="text" id="s-client"></div>
+          <div><label for="s-date">Date</label><input type="date" id="s-date"></div>
+        </div>
+        <div><label for="s-focus">Focus of the reading (optional)</label><input type="text" id="s-focus" placeholder="e.g. A new start after a hard year"></div>
+        <div id="s-slots"></div>
+        <div class="btns">
+          <button class="primary" id="s-go" type="button">Generate report</button>
+          <button class="ghost" id="s-clear" type="button">Clear</button>
+        </div>
+      </div>
+    </div>
+    <div class="sheet" id="s-report"></div>
+  </section>
+
+  <!-- QUESTIONS -->
+  <section class="bench" data-section="questions" hidden>
+    <div class="panel editor">
+      <h2>Question readings</h2>
+      <p class="hint">Pick a card next to each question you asked. Every question with a card goes onto the same report page.</p>
+      <div class="stack">
+        <div class="row2">
+          <div><label for="q-client">Client name</label><input type="text" id="q-client"></div>
+          <div><label for="q-date">Date</label><input type="date" id="q-date"></div>
+        </div>
+        <div class="qlist" id="q-list"></div>
+        <div class="btns">
+          <button class="primary" id="q-go" type="button">Generate report</button>
+          <button class="ghost" id="q-clear" type="button">Clear</button>
+        </div>
+      </div>
+    </div>
+    <div class="sheet" id="q-report"></div>
+  </section>
+
+  <!-- SETUP -->
+  <section class="bench" data-section="setup" hidden>
+    <div class="panel editor">
+      <h2>Setup</h2>
+      <p class="hint">These settings stay in this browser.</p>
+      <div class="stack">
+        <div><label for="cfg-name">App / business name</label><input type="text" id="cfg-name" placeholder="Tarot Reading Studio"></div>
+        <div><label for="cfg-reader">Reader name shown on reports</label><input type="text" id="cfg-reader" placeholder="Your name"></div>
+        <div>
+          <label for="cfg-base">Web address the QR codes open</label>
+          <input type="text" id="cfg-base" placeholder="https://your-site.netlify.app/">
+          <p class="hint" style="margin-top:6px">Leave this empty when you open the app from your Vercel address; the QR codes will use that address automatically. Only fill it in if you use a custom domain.</p>
+        </div>
+        <div class="btns"><button class="primary" id="cfg-save" type="button">Save</button></div>
+        <p class="hint" id="cfg-saved" hidden>Saved.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Adding your own card designs</h2>
+      <p class="hint">Cards show as a simple framed placeholder for now. When your designs are ready, put the image files next to this page (for example in a folder called <code>cards</code>) and list them in <code>CARD_ART</code> near the top of the script, like <code>"the-fool": "cards/the-fool.png"</code>. Any card without an image keeps the placeholder.</p>
+      <p class="hint">Card ids are the card name in lowercase with dashes, such as <code>ace-of-cups</code> or <code>queen-of-swords</code>.</p>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+/* =========================================================
+   1. YOUR CARD ART (fill in later)
+   Map a card id to an image path or URL. Example:
+   const CARD_ART = { "the-fool": "cards/the-fool.png" };
+   ========================================================= */
+const CARD_ART = {};
+
+/* =========================================================
+   2. CARD MEANINGS
+   tone: + favourable, ~ mixed, - challenging (used for the "lean" on questions)
+   ========================================================= */
+const MAJOR = [
+ ["The Fool","new beginnings, spontaneity, a leap of faith","A fresh chapter is opening. You are being invited to step forward with curiosity and trust, even without knowing every detail of the road ahead.","hesitation, recklessness, holding back","Either fear is keeping you from starting, or you are rushing in without looking. Find the middle ground between caution and courage.","+"],
+ ["The Magician","willpower, skill, making things happen","You already have the tools and talent you need. Focus your energy and act with intention, and you can turn ideas into something real.","scattered energy, untapped talent, manipulation","Your power is there but not being used well. Watch for wasted effort, and be wary of anyone who is all talk.","+"],
+ ["The High Priestess","intuition, inner knowing, mystery","Trust the quiet voice inside you. Not everything is visible yet, and your instincts know more than the facts in front of you.","ignored intuition, secrets, confusion","You may be second-guessing a gut feeling, or something is being kept hidden. Slow down and listen inward.","~"],
+ ["The Empress","abundance, nurturing, growth","This is a fertile, caring energy. Things you tend to now can grow beautifully, whether a relationship, a project or your own wellbeing.","neglect, smothering, creative block","You may be giving too much to others and too little to yourself. Growth returns when you nurture your own needs again.","+"],
+ ["The Emperor","structure, stability, leadership","Order and firm foundations bring results. Take charge, set clear boundaries and build something that lasts.","rigidity, control, lack of discipline","Too much control, or too little structure, is causing friction. Look at where rules help you and where they hold you back.","~"],
+ ["The Hierophant","tradition, guidance, shared values","Wisdom from a mentor, an institution or tried-and-true methods will serve you well. There is comfort in what is familiar.","rebellion, breaking convention, questioning","You are being called to question the rules and find your own path, even if it differs from what others expect.","~"],
+ ["The Lovers","love, union, meaningful choices","A deep connection or an important choice of the heart is present. Choose what truly aligns with your values.","disharmony, imbalance, misaligned choices","Something feels out of balance in a relationship or decision. Honest conversation can restore alignment.","+"],
+ ["The Chariot","determination, victory, momentum","Drive and focus will carry you forward. Keep your goal in sight and you can overcome the obstacles in your way.","lack of direction, delays, losing control","You may feel pulled in different directions. Pause, regain control and choose one road before pushing ahead.","+"],
+ ["Strength","courage, patience, inner strength","Quiet confidence and compassion are your greatest power right now. Gentle persistence will win where force would fail.","self-doubt, low energy, frustration","You are stronger than you feel. Be kind to yourself and rebuild your confidence one small step at a time.","+"],
+ ["The Hermit","reflection, solitude, inner guidance","Time alone to think will bring clarity. Step back from the noise and look for answers within.","isolation, loneliness, withdrawal","Solitude has become isolation. It may be time to reach out and reconnect with others.","~"],
+ ["Wheel of Fortune","change, cycles, turning points","Life is turning. Luck and timing are shifting in your favour, and a new cycle is beginning.","setbacks, resisting change, bad timing","A cycle is turning in a direction you did not choose. Ride it out; what goes down comes back around.","+"],
+ ["Justice","fairness, truth, cause and effect","Fair outcomes and clear decisions are coming. Act honestly and things will balance out as they should.","unfairness, avoiding accountability, bias","Something feels unfair or unresolved. Be honest about your own part and seek balance.","~"],
+ ["The Hanged Man","pause, surrender, a new perspective","This is a time to wait and look at things differently. Letting go of control may reveal the answer.","stalling, indecision, resistance","You may be stuck because you are resisting a needed change. Decide what you are really waiting for.","~"],
+ ["Death","endings, transformation, transition","One chapter is closing so a new one can begin. This card rarely means a literal death; it signals deep, positive change.","resisting change, stagnation, fear of endings","Holding on to something that has run its course is keeping you stuck. Let it go to make room for the new.","~"],
+ ["Temperance","balance, moderation, healing","Patience and balance bring healing. Blend different parts of your life gently and avoid extremes.","imbalance, excess, impatience","Life feels out of balance. Look at where you are overdoing it and bring things back to the middle.","+"],
+ ["The Devil","attachment, temptation, feeling trapped","Something has a hold on you, whether a habit, a fear or a relationship. Seeing the chain clearly is the first step to freedom.","release, breaking free, reclaiming power","You are breaking free from something that held you back. Keep going; you are taking your power back.","-"],
+ ["The Tower","sudden change, upheaval, revelation","Something unexpected may shake things up. It can feel hard, but it clears away what was not built on solid ground.","avoiding disaster, delayed change, fear of upheaval","A big change is being put off or softened. Facing it now may be easier than waiting.","-"],
+ ["The Star","hope, renewal, inspiration","After difficulty comes healing and hope. Have faith in the future; you are on the right path.","discouragement, lost faith, disconnection","Hope feels far away right now. Small acts of self-care will help you find your light again.","+"],
+ ["The Moon","uncertainty, illusion, intuition","Things are not entirely clear. Trust your feelings, but be careful of fears or assumptions that may not be true.","clarity returning, released fear, truth revealed","Confusion is lifting and the truth is coming to light. You can see the path more clearly now.","-"],
+ ["The Sun","joy, success, positivity","One of the brightest cards in the deck. Happiness, success and warmth surround you.","temporary setbacks, dimmed joy, overconfidence","Joy is still there but clouded for now. Keep a positive outlook; the sun comes back out.","+"],
+ ["Judgement","awakening, reckoning, a calling","A moment of clarity and renewal. You are being called to rise to a new level and leave the past behind.","self-doubt, ignoring the call, harsh self-judgement","You may be too hard on yourself or avoiding an important decision. Forgive, learn and move forward.","+"],
+ ["The World","completion, fulfilment, achievement","A cycle is complete and you have reached an important milestone. Celebrate how far you have come.","unfinished business, delays, lack of closure","You are close to the finish line, but something still needs closing. Tie up the loose ends.","+"]
+];
+const RANKS = ["Ace","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Page","Knight","Queen","King"];
+const SUITS = {
+ Wands: { sym: "✣", theme: "energy, passion, ambition and creativity", cards: [
+  ["inspiration, new venture, spark","A new idea or opportunity is sparking. Act on your enthusiasm while the energy is high.","delays, lack of motivation","The spark is there but stalled. Reconnect with why you wanted this.","+"],
+  ["planning, future vision, decisions","You are looking ahead and making plans. Think big, then choose your direction.","fear of change, poor planning","Fear of the unknown is keeping you in place. Plan, then take the first step.","~"],
+  ["expansion, progress, looking ahead","Your efforts are starting to pay off and new horizons are opening up.","obstacles, delays, frustration","Progress is slower than you hoped. Stay patient and adjust your plans.","+"],
+  ["celebration, home, harmony","A happy, stable time. There is cause to celebrate with the people you love.","tension at home, lack of support","Something feels unsettled at home or with your circle. Small gestures can restore harmony.","+"],
+  ["competition, conflict, tension","There is friction or competition around you. Use it to sharpen your skills rather than fight.","avoiding conflict, resolution","Tensions are easing. Look for common ground.","-"],
+  ["victory, recognition, confidence","Success and public recognition. Others see your achievements.","ego, fall from grace, lack of recognition","You may feel unappreciated. Stay humble and keep doing good work.","+"],
+  ["standing your ground, perseverance","You may need to defend your position. Stand firm in what you believe.","giving up, overwhelmed","You feel worn down by challenges. Decide which battles are worth fighting.","~"],
+  ["speed, swift action, news","Things are moving fast. Expect news or quick progress.","delays, frustration, slowing down","Plans are held up. Use the pause to prepare.","+"],
+  ["resilience, persistence, last stretch","You have been through a lot, but you are almost there. Hold on.","exhaustion, defensiveness","You are tired and guarded. Rest before you push on.","~"],
+  ["burden, responsibility, hard work","You are carrying a lot. Consider what you can put down or share.","releasing burdens, delegating","You are learning to let go of what is not yours to carry.","-"],
+  ["curiosity, enthusiasm, exciting news","A spark of excitement or good news arrives. Explore new interests.","lack of direction, impatience","Enthusiasm without a plan. Focus your energy.","+"],
+  ["adventure, passion, bold action","Bold, exciting energy. You are ready to chase what you want.","haste, scattered energy","Slow down before you rush into something.","+"],
+  ["confidence, warmth, determination","Confident and warm, you inspire others. Own your power.","insecurity, jealousy","Doubt is creeping in. Remember your strengths.","+"],
+  ["vision, leadership, entrepreneurship","A natural leader with a strong vision. Take the lead.","impulsiveness, overbearing","Leadership is turning into control. Listen as well as lead.","+"]
+ ]},
+ Cups: { sym: "♡", theme: "emotions, love, relationships and intuition", cards: [
+  ["new love, emotional fulfilment, compassion","A new emotional beginning, such as love, friendship or healing, is flowing toward you.","emotional block, repressed feelings","Your heart is guarded. Let yourself feel again.","+"],
+  ["partnership, attraction, connection","A meaningful connection or partnership. Mutual respect and affection.","imbalance, breakup, miscommunication","A relationship needs attention to restore balance.","+"],
+  ["friendship, celebration, community","Joyful times with friends. Celebrate together.","overindulgence, gossip, isolation","Be mindful of who you surround yourself with.","+"],
+  ["apathy, contemplation, missed chances","You may be overlooking an opportunity because you are focused on what is missing.","new awareness, acceptance","You are ready to see the opportunities in front of you.","~"],
+  ["loss, regret, disappointment","Something has been lost and it hurts. But not everything is gone; look at what remains.","moving on, acceptance, healing","You are beginning to heal and move forward.","-"],
+  ["nostalgia, childhood memories, innocence","Happy memories or a reunion with someone from the past.","living in the past, moving forward","It is time to let the past rest and focus on now.","~"],
+  ["choices, daydreams, illusion","Many options are in front of you, but not all are real. Choose with care.","clarity, decision, alignment","The fog is clearing and you know what you want.","~"],
+  ["walking away, seeking deeper meaning","You are ready to leave behind what no longer fulfils you.","fear of change, staying too long","You know it is time to go, but you are hesitating.","~"],
+  ["contentment, wishes fulfilled, satisfaction","The wish card. What you hope for is within reach.","dissatisfaction, materialism","Getting what you want has not brought the joy you expected.","+"],
+  ["happiness, harmony, family","Emotional fulfilment and harmony, especially at home and with loved ones.","family conflict, broken dreams","Home life needs care. Reconnect with what matters.","+"],
+  ["creativity, intuition, a sweet message","A sweet message or creative idea. Be open to your feelings.","emotional immaturity, insecurity","Feelings are running high. Handle them gently.","+"],
+  ["romance, charm, following the heart","A romantic offer or heartfelt invitation may arrive.","moodiness, unrealistic expectations","Romance may not be what it seems. Look beyond charm.","+"],
+  ["compassion, emotional security, intuition","Caring, intuitive and emotionally wise. Trust your heart.","emotional overwhelm, codependence","You are absorbing everyone's feelings. Protect your energy.","+"],
+  ["emotional balance, diplomacy, generosity","Calm and balanced, you handle feelings with maturity.","emotional manipulation, moodiness","Emotions are being held back or used unkindly.","+"]
+ ]},
+ Swords: { sym: "⚔", theme: "thoughts, communication, truth and conflict", cards: [
+  ["clarity, breakthrough, truth","A moment of mental clarity. The truth cuts through confusion.","confusion, miscommunication","Your thoughts are clouded. Get the facts before deciding.","+"],
+  ["indecision, stalemate, difficult choices","You are avoiding a hard choice. Remove the blindfold and decide.","information overload, confusion","Too many options are making it harder to choose.","~"],
+  ["heartbreak, grief, painful truth","A painful truth or emotional hurt. It is okay to grieve.","recovery, forgiveness, release","You are healing and starting to let go of the pain.","-"],
+  ["rest, recovery, contemplation","Time to rest and recharge. Step back to restore your strength.","restlessness, burnout","You are pushing too hard. You need real rest.","~"],
+  ["conflict, defeat, winning at a cost","A conflict where nobody truly wins. Pick your battles.","reconciliation, making amends","It is time to make peace and move on.","-"],
+  ["transition, moving on, calmer waters","You are leaving a hard time behind and heading toward calmer days.","unfinished business, resisting transition","Something keeps pulling you back. Resolve it to move on.","~"],
+  ["strategy, secrecy, cunning","Something may not be fully honest, from you or others. Be strategic.","coming clean, confession","The truth is coming out.","-"],
+  ["feeling trapped, self-limiting beliefs","You feel stuck, but the barriers are mostly in your mind. You can walk free.","release, new perspective, freedom","You are breaking free from limiting thoughts.","-"],
+  ["anxiety, worry, sleepless nights","Worry is weighing on you. Things are rarely as bad as the mind makes them.","hope, reaching out, recovery","The worst is passing. Talk to someone you trust.","-"],
+  ["painful ending, rock bottom","A difficult ending. The only way from here is up.","recovery, regeneration","You are rising from a low point.","-"],
+  ["curiosity, new ideas, alertness","Eager to learn and speak up. Stay alert and curious.","gossip, hasty words","Think before you speak.","~"],
+  ["ambition, fast action, drive","Charging ahead toward a goal. Be bold, but not careless.","recklessness, burnout","Slow down before you crash.","~"],
+  ["independence, clear thinking, honesty","Clear-headed and direct. Speak your truth with kindness.","coldness, bitterness","Old hurts may be making you harsh.","~"],
+  ["authority, truth, intellect","Clear judgement and fair decisions. Use logic and integrity.","abuse of power, manipulation","Be wary of cold or controlling behaviour.","~"]
+ ]},
+ Pentacles: { sym: "✪", theme: "money, work, health and the material world", cards: [
+  ["new financial opportunity, prosperity","A new opportunity for money, work or health. Plant the seed.","missed opportunity, poor planning","An opportunity may slip away without planning.","+"],
+  ["balance, adaptability, juggling","You are juggling a lot. Stay flexible and keep your priorities straight.","overwhelm, disorganisation","Too many demands. Simplify.","~"],
+  ["teamwork, skill, collaboration","Working together brings success. Your skills are being recognised.","lack of teamwork, poor quality","Collaboration is breaking down. Get on the same page.","+"],
+  ["security, saving, holding on","You are protecting what you have. Make sure security does not become fear.","greed, overspending, letting go","Look at your relationship with money and control.","~"],
+  ["hardship, loss, feeling left out","A tough time, especially with money or health. Help is closer than you think.","recovery, improvement","Things are getting better. Accept help when it is offered.","-"],
+  ["generosity, giving and receiving","Generosity flows both ways. Share and receive support.","debt, strings attached","Watch for unbalanced giving or hidden conditions.","+"],
+  ["patience, long-term view, investment","Your efforts are growing slowly. Be patient; the harvest is coming.","impatience, poor returns","You are frustrated by slow results. Rethink the plan.","~"],
+  ["hard work, mastery, dedication","Steady effort and skill. Keep practising and improving.","perfectionism, lack of focus","Do not get lost in details or burn out.","+"],
+  ["independence, luxury, self-sufficiency","You have earned comfort and stability. Enjoy the rewards.","overworking, financial setbacks","Balance work with enjoyment.","+"],
+  ["wealth, family, legacy","Long-term security and family prosperity. A solid foundation.","financial failure, family disputes","Money or family matters need attention.","+"],
+  ["ambition, learning, new opportunity","A practical new opportunity to learn or earn. Study and plan.","lack of progress, procrastination","Stop planning and start doing.","+"],
+  ["hard work, routine, responsibility","Slow, steady progress. Consistency wins.","stagnation, boredom","Routine has become a rut.","+"],
+  ["nurturing, practical, financial security","Caring, grounded and resourceful. You create comfort for yourself and others.","imbalance between work and home","You are giving too much and need to look after yourself.","+"],
+  ["wealth, leadership, security","Success, abundance and practical wisdom. You can provide.","greed, stubbornness","Too much focus on money or control.","+"]
+ ]}
+};
+const MAJOR_NUM = ["0","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII","XIX","XX","XXI"];
+
+const CARDS = [];
+MAJOR.forEach((c, i) => CARDS.push({ name: c[0], group: "Major Arcana", num: MAJOR_NUM[i], sym: "✶", k: c[1], u: c[2], rk: c[3], r: c[4], tone: c[5], suit: null }));
+Object.entries(SUITS).forEach(([suit, s]) => s.cards.forEach((c, i) => CARDS.push({
+  name: RANKS[i] + " of " + suit, group: suit, num: i < 10 ? (i === 0 ? "A" : String(i + 1)) : RANKS[i].toUpperCase(),
+  sym: s.sym, k: c[0], u: c[1], rk: c[2], r: c[3], tone: c[4], suit
+})));
+CARDS.forEach(c => c.id = c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+
+/* =========================================================
+   3. COMMON QUESTIONS
+   ========================================================= */
+const CATS = {
+  love: "Love", money: "Money", career: "Career", health: "Health & wellbeing",
+  home: "Home & family", growth: "Personal growth", general: "General"
+};
+const QUESTIONS = [
+  ["love","Will I find love soon?"],
+  ["love","Is my current relationship heading in the right direction?"],
+  ["love","How does this person really feel about me?"],
+  ["love","Will my ex and I get back together?"],
+  ["money","Will my financial situation improve?"],
+  ["money","Should I make this big purchase or investment?"],
+  ["money","How can I get out of debt and build my savings?"],
+  ["career","Should I change jobs or careers?"],
+  ["career","Will I get the job or promotion I want?"],
+  ["career","Is starting my own business a good idea?"],
+  ["health","What do I need to know about my health and wellbeing?"],
+  ["health","How can I restore my energy and handle stress?"],
+  ["home","How can I improve things with my family?"],
+  ["home","Is this a good time to move home?"],
+  ["home","Who around me can I really trust?"],
+  ["growth","What is holding me back right now?"],
+  ["growth","What should I focus on to find my purpose?"],
+  ["growth","What do I need to let go of?"],
+  ["general","What will the next three months bring?"],
+  ["general","Should I take the opportunity or decision I am facing?"]
+];
+const LENS = {
+  love: ["In matters of the heart, this card brings an encouraging sign: ", "In matters of the heart, there is something to work through first: "],
+  money: ["Where money is concerned, this card points to ", "Where money is concerned, be mindful of "],
+  career: ["For your work and career, this card highlights ", "For your work and career, watch for "],
+  health: ["For your wellbeing, this card encourages ", "For your wellbeing, this card asks you to notice "],
+  home: ["At home and with the people close to you, this card shows ", "At home and with the people close to you, there may be "],
+  growth: ["On your personal path, this card speaks of ", "On your personal path, this card points to "],
+  general: ["Looking at your question, the energy around it is ", "Looking at your question, the energy around it carries "]
+};
+const SUIT_TIE = {
+  love: { Cups: "Cups are the suit of the heart, which makes this card especially meaningful for love.", Pentacles: "Pentacles here point to steadiness and commitment over quick romance.", Swords: "Swords ask for honest communication between you.", Wands: "Wands bring passion and chemistry into the picture." },
+  money: { Pentacles: "Pentacles are the suit of money and work, so this answer speaks very directly to your finances.", Cups: "Cups suggest your feelings about money matter as much as the numbers.", Swords: "Swords ask you to think clearly and check the facts before acting.", Wands: "Wands favour bold, energetic moves." },
+  career: { Wands: "Wands are the suit of ambition, a strong sign for career drive.", Pentacles: "Pentacles favour steady, practical progress at work.", Swords: "Swords point to decisions, communication and strategy at work.", Cups: "Cups suggest choosing work that feels fulfilling, not only well paid." },
+  health: { Pentacles: "Pentacles relate to the body, routines and physical care.", Cups: "Cups point to emotional wellbeing and rest.", Swords: "Swords show the effect of stress and the mind on the body.", Wands: "Wands relate to energy levels and vitality." },
+  home: { Cups: "Cups bring warmth and emotional connection to family matters.", Pentacles: "Pentacles relate to the home itself, security and practical arrangements.", Swords: "Swords suggest honest conversations will help.", Wands: "Wands bring energy, change and movement at home." }
+};
+const LEAN = { "+": ["pos","Leans yes / favourable"], "~": ["mix","Mixed, depends on your choices"], "-": ["neg","Not yet, challenges to work through first"] };
+const flipTone = t => t === "+" ? "~" : t === "~" ? "-" : "~";
+
+/* =========================================================
+   4. HELPERS
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+let cfg = store.get("tarot.cfg", { name: "", reader: "", base: "" });
+const appName = () => cfg.name || "Tarot Reading Studio";
+const today = () => new Date().toISOString().slice(0, 10);
+const fmtDate = d => { if (!d) return ""; const x = new Date(d + "T12:00:00"); return isNaN(x) ? d : x.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }); };
+
+function cardSelect(id, val) {
+  let h = `<select id="${id}"><option value="">Choose a card…</option>`;
+  ["Major Arcana", "Wands", "Cups", "Swords", "Pentacles"].forEach(g => {
+    h += `<optgroup label="${g}">`;
+    CARDS.forEach((c, i) => { if (c.group === g) h += `<option value="${i}"${String(val) === String(i) ? " selected" : ""}>${esc(c.name)}</option>`; });
+    h += `</optgroup>`;
+  });
+  return h + `</select>`;
+}
+
+function renderCard(card, reversed) {
+  const art = CARD_ART[card.id];
+  if (art) return `<div class="tcard art${reversed ? " reversed" : ""}"><img src="${esc(art)}" alt="${esc(card.name)}"></div>`;
+  return `<div class="tcard${reversed ? " reversed" : ""}" role="img" aria-label="${esc(card.name)}${reversed ? " (reversed)" : ""}">
+    <span class="num">${esc(card.num)}</span><span class="sym" aria-hidden="true">${card.sym}</span><span class="nm">${esc(card.name)}</span></div>`;
+}
+
+/* Encode a reading into a link (all data lives in the link itself, no server needed). */
+function b64e(obj) { const s = JSON.stringify(obj); const b = btoa(unescape(encodeURIComponent(s))); return b.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function b64d(str) { str = str.replace(/-/g, "+").replace(/_/g, "/"); while (str.length % 4) str += "="; return JSON.parse(decodeURIComponent(escape(atob(str)))); }
+function shareLink(data) {
+  let base = (cfg.base || "").trim();
+  if (!base) base = location.href.split("#")[0];
+  return base.split("#")[0] + "#reading=" + b64e(data);
+}
+function qrSvg(text) {
+  if (typeof qrcode !== "function") return `<p class="warnbox">QR library did not load. Check the internet connection.</p>`;
+  try { const q = qrcode(0, text.length > 900 ? "L" : "M"); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+  catch (e) { return `<p class="warnbox">This reading is too long for a QR code. Shorten the reader notes and try again.</p>`; }
+}
+function shareBlock(data) {
+  const link = shareLink(data);
+  return `<div class="share">
+    <div class="qr" aria-label="QR code for this reading">${qrSvg(link)}</div>
+    <div>
+      <div class="eyebrow">Take this reading with you</div>
+      <p style="margin:4px 0 0">Scan to open this reading on your phone and save it as a PDF.</p>
+      <p class="link editor-only">${esc(link)}</p>
+      <div class="btns editor-only"><button class="ghost" type="button" data-copy="${esc(link)}">Copy link</button><button class="ghost" type="button" data-print>Print / Save PDF</button></div>
+      ${!cfg.base && (location.protocol === "file:" || /claude/.test(location.hostname)) ? `<p class="warnbox editor-only">Set the public web address in Setup so the QR code opens for your client.</p>` : ""}
+    </div></div>`;
+}
+
+/* =========================================================
+   5. REPORT BUILDERS
+   ========================================================= */
+const POS = {
+  past: ["Past", "This card shows the experiences and influences that brought you to where you are now.", "Looking back, "],
+  present: ["Present", "This card shows where you stand today and the energy surrounding you right now.", "Right now, "],
+  future: ["Future", "This card shows where things are heading if you continue on your current path. The future is not fixed, and your choices shape it.", "Ahead, "]
+};
+function spreadReport(d) {
+  const keys = ["past", "present", "future"];
+  const picks = keys.map((k, i) => d.c[i] && d.c[i][0] !== "" && d.c[i][0] != null ? { k, card: CARDS[d.c[i][0]], rev: !!d.c[i][1], note: d.c[i][2] || "" } : null);
+  if (picks.some(p => !p)) return `<div class="empty"><h2>Your report appears here</h2><p>Choose a card for Past, Present and Future, then press Generate report.</p></div>`;
+  let h = `<div class="eyebrow">${esc(appName())} · Three-card reading</div>
+    <h2>${esc(d.n || "Your reading")}</h2>
+    <p class="meta">${esc(fmtDate(d.d))}${d.r ? " · Read by " + esc(d.r) : ""}${d.f ? "<br>Focus: " + esc(d.f) : ""}</p>
+    <div class="spread">${picks.map(p => `<figure>${renderCard(p.card, p.rev)}<figcaption>${POS[p.k][0]}</figcaption>${p.rev ? `<span class="revtag">Reversed</span>` : ""}</figure>`).join("")}</div>`;
+  picks.forEach(p => {
+    const c = p.card, kw = p.rev ? c.rk : c.k;
+    h += `<article class="entry">${renderCard(c, p.rev)}<div>
+      <div class="eyebrow">${POS[p.k][0]}</div>
+      <h3>${esc(c.name)}${p.rev ? " (reversed)" : ""}</h3>
+      <div class="kw">${esc(kw)}</div>
+      <p>${POS[p.k][1]}</p>
+      <p>${esc(p.rev ? c.r : c.u)}</p>
+      <p>${POS[p.k][2]}the theme is <strong>${esc(kw.split(",")[0])}</strong>${c.suit ? `, in the area of ${SUITS[c.suit].theme}` : `, a Major Arcana card that marks a significant life lesson`}.</p>
+      ${p.note ? `<p class="reader">Reader’s note: ${esc(p.note)}</p>` : ""}
+    </div></article>`;
+  });
+  // Overall summary
+  const majors = picks.filter(p => !p.card.suit).length;
+  const revs = picks.filter(p => p.rev).length;
+  const suitCount = {}; picks.forEach(p => { if (p.card.suit) suitCount[p.card.suit] = (suitCount[p.card.suit] || 0) + 1; });
+  const domSuit = Object.entries(suitCount).sort((a, b) => b[1] - a[1])[0];
+  let s = `<p>Your story moves from <strong>${esc(picks[0].card.name)}</strong> in the past, through <strong>${esc(picks[1].card.name)}</strong> in the present, toward <strong>${esc(picks[2].card.name)}</strong> in the future.</p>`;
+  if (majors >= 2) s += `<p>With ${majors} Major Arcana cards, this is an important period in your life. Bigger forces and life lessons are at work, not just day-to-day events.</p>`;
+  if (domSuit && domSuit[1] >= 2) s += `<p>${domSuit[0]} appear more than once, so the reading centres on ${SUITS[domSuit[0]].theme}.</p>`;
+  if (revs >= 2) s += `<p>Several reversed cards suggest that much of the work right now is inner work: releasing old patterns and clearing blocks before moving forward.</p>`;
+  const ft = picks[2].rev ? flipTone(picks[2].card.tone) : picks[2].card.tone;
+  s += ft === "+" ? `<p>The outlook is encouraging. Keep going in the direction you are heading.</p>` : ft === "~" ? `<p>The outlook is open. What you choose next will shape how things unfold.</p>` : `<p>The future card shows challenges, but it is a warning, not a sentence. Knowing what lies ahead gives you the chance to prepare and change course.</p>`;
+  h += `<div class="summary"><h3>The reading as a whole</h3>${s}</div>`;
+  h += `<p class="disclaimer">Tarot is a tool for reflection and guidance. It does not replace professional medical, legal or financial advice.</p>`;
+  return h;
+}
+
+function questionsReport(d) {
+  const picks = (d.q || []).filter(x => x[1] !== "" && x[1] != null).map(x => ({
+    qi: x[0], text: x[0] === -1 ? x[4] : QUESTIONS[x[0]][1], cat: x[0] === -1 ? "general" : QUESTIONS[x[0]][0],
+    card: CARDS[x[1]], rev: !!x[2], note: x[3] || ""
+  }));
+  if (!picks.length) return `<div class="empty"><h2>Your report appears here</h2><p>Choose a card next to one or more questions, then press Generate report.</p></div>`;
+  let h = `<div class="eyebrow">${esc(appName())} · Question reading</div>
+    <h2>${esc(d.n || "Your questions")}</h2>
+    <p class="meta">${esc(fmtDate(d.d))}${d.r ? " · Read by " + esc(d.r) : ""} · ${picks.length} question${picks.length > 1 ? "s" : ""}</p>`;
+  let health = false;
+  picks.forEach(p => {
+    const c = p.card, kw = p.rev ? c.rk : c.k, tone = p.rev ? flipTone(c.tone) : c.tone;
+    const lens = LENS[p.cat][tone === "+" ? 0 : 1];
+    const tie = c.suit && SUIT_TIE[p.cat] ? (p.rev ? "" :  SUIT_TIE[p.cat][c.suit]) : (!c.suit ? "As a Major Arcana card, this answer carries extra weight. It points to an important turning point rather than a passing moment." : "");
+    if (p.cat === "health") health = true;
+    h += `<article class="entry">${renderCard(c, p.rev)}<div>
+      <div class="eyebrow">${esc(CATS[p.cat])}</div>
+      <h3>${esc(p.text)}</h3>
+      <div class="kw">${esc(c.name)}${p.rev ? " (reversed)" : ""} · ${esc(kw)}</div>
+      <span class="lean ${LEAN[tone][0]}">${LEAN[tone][1]}</span>
+      <p>${lens}${esc(kw.split(",").slice(0, 2).join(" and").trim())}.</p>
+      <p>${esc(p.rev ? c.r : c.u)}</p>
+      ${tie ? `<p>${tie}</p>` : ""}
+      ${p.note ? `<p class="reader">Reader’s note: ${esc(p.note)}</p>` : ""}
+    </div></article>`;
+  });
+  h += `<p class="disclaimer">Tarot is a tool for reflection and guidance. It does not replace professional ${health ? "medical, " : ""}legal or financial advice.${health ? " Please see a doctor about any health concerns." : ""}</p>`;
+  return h;
+}
+
+/* =========================================================
+   6. EDITOR UI
+   ========================================================= */
+const SLOT_KEYS = ["past", "present", "future"];
+function buildSlots() {
+  $("#s-slots").innerHTML = SLOT_KEYS.map(k => `<div class="slot">
+    <h3>${POS[k][0]}</h3>
+    <div class="pick">${cardSelect("s-" + k)}<label class="rev"><input type="checkbox" id="s-${k}-rev"> Reversed</label></div>
+    <textarea id="s-${k}-note" placeholder="Your own note for this card (optional)" aria-label="${POS[k][0]} note"></textarea>
+  </div>`).join("");
+}
+function buildQuestions() {
+  let h = "", last = "";
+  QUESTIONS.forEach(([cat, text], i) => {
+    if (cat !== last) { h += `<div class="catgroup">${CATS[cat]}</div>`; last = cat; }
+    h += qRow(i, `<div class="qt">${esc(text)}</div>`);
+  });
+  h += `<div class="catgroup">Your own question</div>` + qRow(-1, `<input type="text" id="q--1-text" placeholder="Type a custom question" aria-label="Custom question">`);
+  $("#q-list").innerHTML = h;
+}
+function qRow(i, label) {
+  return `<div class="q" id="q-row-${i}"><div>${label}</div>
+    <div class="controls">${cardSelect("q-" + i)}<label class="rev"><input type="checkbox" id="q-${i}-rev"> Reversed</label></div>
+    <textarea class="note" id="q-${i}-note" placeholder="Your own note (optional)" aria-label="Note"></textarea></div>`;
+}
+function syncQRows() { [...QUESTIONS.keys(), -1].forEach(i => $("#q-row-" + i).classList.toggle("on", $("#q-" + i).value !== "")); }
+
+function readSpread() {
+  return { t: "s", n: $("#s-client").value.trim(), d: $("#s-date").value, f: $("#s-focus").value.trim(), r: cfg.reader || "",
+    c: SLOT_KEYS.map(k => [$("#s-" + k).value === "" ? "" : +$("#s-" + k).value, $("#s-" + k + "-rev").checked ? 1 : 0, $("#s-" + k + "-note").value.trim()]) };
+}
+function readQuestions() {
+  const q = [];
+  [...QUESTIONS.keys(), -1].forEach(i => {
+    const v = $("#q-" + i).value; if (v === "") return;
+    const row = [i, +v, $("#q-" + i + "-rev").checked ? 1 : 0, $("#q-" + i + "-note").value.trim()];
+    if (i === -1) row.push($("#q--1-text").value.trim() || "My question");
+    q.push(row);
+  });
+  return { t: "q", n: $("#q-client").value.trim(), d: $("#q-date").value, r: cfg.reader || "", q };
+}
+function compact(d) { // drop empty notes so the QR stays small
+  const o = JSON.parse(JSON.stringify(d));
+  if (o.c) o.c = o.c.map(x => x[2] ? x : x.slice(0, 2));
+  if (o.q) o.q = o.q.map(x => x[0] === -1 ? x : (x[3] ? x : x.slice(0, 3)));
+  return o;
+}
+function render(which) {
+  if (which === "s") { const d = readSpread(); const ok = d.c.every(x => x[0] !== ""); $("#s-report").innerHTML = spreadReport(d) + (ok ? shareBlock(compact(d)) : ""); }
+  else { const d = readQuestions(); $("#q-report").innerHTML = questionsReport(d) + (d.q.length ? shareBlock(compact(d)) : ""); }
+}
+
+function loadExample() {
+  $("#s-client").value = "Example: Jordan"; $("#s-date").value = today(); $("#s-focus").value = "Where is my life heading this year?";
+  $("#s-past").value = CARDS.findIndex(c => c.name === "Five of Cups");
+  $("#s-present").value = CARDS.findIndex(c => c.name === "The Hermit");
+  $("#s-future").value = CARDS.findIndex(c => c.name === "The Star");
+  $("#q-client").value = "Example: Jordan"; $("#q-date").value = today();
+  $("#q-4").value = CARDS.findIndex(c => c.name === "Seven of Pentacles");
+  $("#q-0").value = CARDS.findIndex(c => c.name === "Two of Cups");
+  $("#q-8").value = CARDS.findIndex(c => c.name === "Knight of Wands"); $("#q-8-rev").checked = true;
+  syncQRows();
+}
+
+/* Views */
+const VIEWS = ["spread", "questions", "setup"];
+function show(view) {
+  if (!VIEWS.includes(view)) view = "spread";
+  document.querySelectorAll("[data-section]").forEach(s => s.hidden = s.dataset.section !== view);
+  document.querySelectorAll("nav.tabs a").forEach(a => { if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+}
+
+/* Client view: opened from a QR code */
+function clientView(d) {
+  document.body.classList.add("client");
+  const sec = document.querySelector(`[data-section="${d.t === "q" ? "questions" : "spread"}"]`);
+  document.querySelectorAll("[data-section]").forEach(s => s.hidden = s !== sec);
+  const sheet = sec.querySelector(".sheet");
+  sheet.innerHTML = (d.t === "q" ? questionsReport(d) : spreadReport(d));
+  sheet.insertAdjacentHTML("beforebegin", `<div class="clientbar noprint"><button class="primary" type="button" data-print>Save as PDF</button><button class="ghost" type="button" data-copy="${esc(location.href)}">Copy link</button></div>`);
+  document.title = (d.n ? d.n + " · " : "") + appName();
+}
+
+/* =========================================================
+   7. START
+   ========================================================= */
+function start() {
+  $("#appName").textContent = appName();
+  const m = location.hash.match(/^#reading=([A-Za-z0-9_-]+)/);
+  buildSlots(); buildQuestions();
+  if (m) { try { clientView(b64d(m[1])); } catch (e) { document.body.insertAdjacentHTML("afterbegin", `<p class="empty">This reading link is incomplete. Ask your reader to send it again.</p>`); } }
+  else {
+    loadExample(); render("s"); render("q");
+    show(location.hash.slice(1));
+  }
+  $("#cfg-name").value = cfg.name; $("#cfg-reader").value = cfg.reader; $("#cfg-base").value = cfg.base;
+
+  window.addEventListener("hashchange", () => { if (!document.body.classList.contains("client")) show(location.hash.slice(1)); });
+  $("#s-go").onclick = () => render("s");
+  $("#q-go").onclick = () => render("q");
+  $("#s-clear").onclick = () => { ["#s-client", "#s-focus"].forEach(s => $(s).value = ""); $("#s-date").value = today(); SLOT_KEYS.forEach(k => { $("#s-" + k).value = ""; $("#s-" + k + "-rev").checked = false; $("#s-" + k + "-note").value = ""; }); render("s"); };
+  $("#q-clear").onclick = () => { $("#q-client").value = ""; $("#q-date").value = today(); [...QUESTIONS.keys(), -1].forEach(i => { $("#q-" + i).value = ""; $("#q-" + i + "-rev").checked = false; $("#q-" + i + "-note").value = ""; }); $("#q--1-text").value = ""; syncQRows(); render("q"); };
+  $("#q-list").addEventListener("change", syncQRows);
+  $("#cfg-save").onclick = () => {
+    cfg = { name: $("#cfg-name").value.trim(), reader: $("#cfg-reader").value.trim(), base: $("#cfg-base").value.trim() };
+    store.set("tarot.cfg", cfg); $("#appName").textContent = appName(); $("#cfg-saved").hidden = false; render("s"); render("q");
+  };
+  document.addEventListener("click", e => {
+    const c = e.target.closest("[data-copy]");
+    if (c) { const t = c.dataset.copy; navigator.clipboard?.writeText(t).then(() => { c.textContent = "Copied"; }, () => { c.textContent = "Copy failed"; }); }
+    if (e.target.closest("[data-print]")) window.print();
+  });
+}
+start();
+</script>
+
+</html>

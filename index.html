@@ -74,8 +74,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .tcard .num { font-family: var(--font-display); font-size: .78rem; color: var(--gold); letter-spacing: .1em; }
 .tcard .sym { font-size: 2.2rem; color: var(--gold); line-height: 1; text-shadow: 0 0 14px var(--gold-glow); }
 .tcard .nm { font-family: var(--font-display); font-size: .66rem; line-height: 1.25; letter-spacing: .04em; }
-.tcard.art { padding: 0; display: block; }
-.tcard.art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tcard.art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
 .cardback { width: var(--w, 112px); aspect-ratio: 7 / 12; border-radius: 10px; border: 1px solid var(--gold-deep); position: relative; overflow: hidden;
   background:
     radial-gradient(circle at 50% 50%, transparent 0 22%, rgba(230,199,126,.0) 22%),
@@ -176,6 +175,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .pickcard .tcard .sym { font-size: 1.6rem; }
 .pickcard .tcard .nm { font-size: .56rem; }
 .pickcard:hover .tcard, .pickcard:focus-visible .tcard { transform: translateY(-4px); box-shadow: inset 0 0 0 4px #1A1438, inset 0 0 0 5px var(--gold), 0 0 24px var(--gold-glow); }
+.pickcard .pname { font-family: var(--font-display); font-size: .68rem; line-height: 1.25; letter-spacing: .03em; color: var(--ink); max-width: 100px; }
 .pickcard .kws { font-size: .7rem; color: var(--muted); line-height: 1.3; max-width: 100px; }
 .pickcard.current .tcard { box-shadow: inset 0 0 0 4px #1A1438, inset 0 0 0 5px var(--rose), 0 0 24px rgba(240,169,200,.5); }
 .grid .none { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 30px 0; }
@@ -330,7 +330,7 @@ body.client .sheet { max-width: 780px; margin: 24px auto 0; }
       </div>
       <div class="pane">
         <h3>Your card designs</h3>
-        <p class="hint">Cards show a simple gold-framed placeholder for now. When your designs are ready, put the images in the <code>cards</code> folder and list them in <code>CARD_ART</code> near the top of the script, like <code>"the-fool": "cards/the-fool.png"</code>. Any card without an image keeps the placeholder.</p>
+        <p class="hint">Cards show the original 1909 Rider-Waite-Smith pictures (public domain), stored in the <code>cards</code> folder as <code>cards/the-fool.webp</code>, <code>cards/ace-of-cups.webp</code> and so on. To use your own design for a card, replace its file with one of the same name. Any card whose picture is missing shows the simple gold-framed placeholder.</p>
         <p class="hint" style="margin-top:10px">Card ids are the card name in lowercase with dashes, such as <code>ace-of-cups</code> or <code>queen-of-swords</code>. The back of the cards can be replaced the same way with <code>CARD_BACK</code>.</p>
       </div>
     </div>
@@ -361,11 +361,17 @@ body.client .sheet { max-width: 780px; margin: 24px auto 0; }
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 /* =========================================================
-   1. YOUR CARD ART (fill in later)
-   Map a card id to an image path or URL. Example:
-   const CARD_ART = { "the-fool": "cards/the-fool.png" };
+   1. CARD ART
+   Every card shows the picture at cards/<card-id>.webp
+   (the original 1909 Rider-Waite-Smith deck, public domain).
+   To swap in your own art: replace a file in the cards folder
+   with one of the same name, or point a card somewhere else here:
+   const CARD_ART = { "the-fool": "cards/my-fool.png" };
+   Set USE_DECK_ART to false to go back to the plain placeholders.
    ========================================================= */
+const USE_DECK_ART = true;
 const CARD_ART = {};
+const artFor = id => CARD_ART[id] || (USE_DECK_ART ? "cards/" + id + ".webp" : "");
 
 /* =========================================================
    2. CARD MEANINGS
@@ -537,11 +543,11 @@ const appName = () => cfg.name || "Tarot Reading Studio";
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const fmtDate = d => { if (!d) return ""; const x = new Date(d + "T12:00:00"); return isNaN(x) ? d : x.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }); };
 
-function renderCard(card, reversed) {
-  const art = CARD_ART[card.id];
-  if (art) return `<div class="tcard art${reversed ? " reversed" : ""}"><img src="${esc(art)}" alt="${esc(card.name)}"></div>`;
-  return `<div class="tcard${reversed ? " reversed" : ""}" role="img" aria-label="${esc(card.name)}${reversed ? " (reversed)" : ""}">
-    <span class="num">${esc(card.num)}</span><span class="sym" aria-hidden="true">${card.sym}</span><span class="nm">${esc(card.name)}</span></div>`;
+function renderCard(card, reversed, lazy) {
+  const art = artFor(card.id);
+  /* The placeholder sits underneath; if the picture is missing it simply stays visible. */
+  return `<div class="tcard${art ? " art" : ""}${reversed ? " reversed" : ""}" role="img" aria-label="${esc(card.name)}${reversed ? " (reversed)" : ""}">
+    <span class="num">${esc(card.num)}</span><span class="sym" aria-hidden="true">${card.sym}</span><span class="nm">${esc(card.name)}</span>${art ? `<img src="${esc(art)}" alt=""${lazy ? ' loading="lazy"' : ""} decoding="async" onerror="this.remove()">` : ""}</div>`;
 }
 function renderBack() {
   return CARD_BACK ? `<div class="cardback" style="background:url('${esc(CARD_BACK)}') center/cover"></div>` : `<div class="cardback"></div>`;
@@ -754,7 +760,7 @@ function renderDeck() {
   const term = $("#deckSearch").value.trim().toLowerCase();
   const cur = deckKey ? target(deckKey).i : null;
   const list = CARDS.map((c, i) => ({ c, i })).filter(({ c }) => (deckSuit === "all" || c.group === deckSuit) && matches(c, term));
-  $("#deckGrid").innerHTML = list.length ? list.map(({ c, i }) => `<button type="button" class="pickcard${i === cur ? " current" : ""}" data-card="${i}">${renderCard(c, false)}<span class="kws">${esc(c.k.split(",")[0])}</span></button>`).join("")
+  $("#deckGrid").innerHTML = list.length ? list.map(({ c, i }) => `<button type="button" class="pickcard${i === cur ? " current" : ""}" data-card="${i}">${renderCard(c, false, true)}<span class="pname">${esc(c.name)}</span><span class="kws">${esc(c.k.split(",")[0])}</span></button>`).join("")
     : `<p class="none">No card matches “${esc(term)}”.</p>`;
 }
 function place(i) {

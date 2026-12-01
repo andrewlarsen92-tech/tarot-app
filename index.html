@@ -59,6 +59,7 @@ body {
   background: radial-gradient(90% 55% at 50% 0%, #3D9BF7 0%, rgba(61,155,247,0) 70%) fixed, radial-gradient(120% 90% at 50% 110%, #0862D0 0%, rgba(8,98,208,0) 60%) fixed, var(--royal);
   color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55;
 }
+.printfoot { display: none; }
 #stars { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 .wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding-block: 0 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 h1, h2, h3 { font-family: var(--font-head); font-weight: 400; text-wrap: balance; margin: 0; letter-spacing: .01em; }
@@ -416,16 +417,27 @@ input::placeholder, textarea::placeholder { color: rgba(251,233,207,.62); }
 .deck { background: var(--navy); border: 2px solid var(--cream); }
 .overlay { background: rgba(4,22,58,.75); }
 @media print {
-  body { background: #fff !important; color: #000; }
-  #stars, .topbar, .clientbar, .share .btns, .noprint { display: none !important; }
-  .sheet { border: none; background: none; padding: 0; backdrop-filter: none; }
-  .sheet, .entry p, .summary p { color: #000; }
-  .entry { break-inside: avoid; border-color: #ccc; }
-  .tcard { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* margin 0 stops the browser printing the page address and title in the corners; our own spacing and footer replace them */
+  @page { size: auto; margin: 0; }
+  html, body { background: #fff !important; }
+  body { color: #000 !important; }
+  body::before { display: none !important; }
+  .wrap { max-width: none; padding: 14mm 14mm 20mm !important; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  #stars, .topbar, .clientbar, .share .btns, .share .link, .warnbox, .noprint, .session, .intro, .actions, .status, .table, .qlayout { display: none !important; }
+  [data-section] .sheet:empty { display: none !important; }
+  .sheet { border: none !important; background: none !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .sheet *, .clientbrand, .clientbrand * { color: #000 !important; text-shadow: none !important; }
+  .summary { background: none !important; border: 1px solid #999 !important; }
+  .entry { break-inside: avoid; border-color: #ccc !important; }
+  .share { break-inside: avoid; page-break-inside: avoid; border-top: 1px dashed #999 !important; grid-template-columns: auto minmax(0, 1fr) !important; text-align: left !important; justify-items: start !important; }
+  .qr { width: 40mm !important; height: 40mm !important; box-shadow: none !important; border: 1px solid #ccc; padding: 2mm !important; break-inside: avoid; }
+  .tcard, .cardback, .clientbrand img { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-shadow: none !important; }
+  .printfoot { display: block !important; position: fixed; left: 0; right: 0; bottom: 7mm; text-align: center; font-size: 10pt; color: #000 !important; font-family: var(--font-body); }
 }
 </style>
 
 <canvas id="stars" aria-hidden="true"></canvas>
+<div class="printfoot">© FairiesTell.com</div>
 <div class="wrap">
   <header class="topbar">
     <div class="topbar-inner">
@@ -437,7 +449,6 @@ input::placeholder, textarea::placeholder { color: rgba(251,233,207,.62); }
         <a href="#fairy" data-view="fairy">✧ Fairy Reading</a>
         <a href="#spread" data-view="spread">Three-Card Spread</a>
         <a href="#questions" data-view="questions">Questions</a>
-        <a href="#setup" data-view="setup">Setup</a>
       </nav>
     </div>
   </header>
@@ -455,9 +466,6 @@ input::placeholder, textarea::placeholder { color: rgba(251,233,207,.62); }
       <h2>Past · Present · Future</h2>
       <p>Tap each card to choose the one that was drawn.</p>
       <svg class="ornament" viewBox="0 0 140 12" aria-hidden="true"><path d="M0 6h56M84 6h56" stroke="currentColor" stroke-width=".8"/><path d="M70 0l3 6-3 6-3-6z" fill="currentColor"/><circle cx="60" cy="6" r="1.5" fill="currentColor"/><circle cx="80" cy="6" r="1.5" fill="currentColor"/></svg>
-    </div>
-    <div class="session" style="justify-content:center;margin-top:8px">
-      <div class="field f-focus" style="max-width:520px"><label for="focus">Focus of the reading (optional)</label><input type="text" id="focus" placeholder="e.g. Where is my life heading this year?" autocomplete="off"></div>
     </div>
     <div class="table" id="table"></div>
     <div class="actions">
@@ -532,29 +540,6 @@ input::placeholder, textarea::placeholder { color: rgba(251,233,207,.62); }
     </div>
   </section>
 
-  <!-- SETUP -->
-  <section data-section="setup" hidden>
-    <div class="setup">
-      <div class="pane">
-        <h3>Your details</h3>
-        <div class="stack">
-          <div class="field"><label for="cfg-name">App / business name</label><input type="text" id="cfg-name" placeholder="Fairies Tell"></div>
-          <div class="field"><label for="cfg-reader">Reader name shown on reports</label><input type="text" id="cfg-reader" placeholder="Your name"></div>
-          <div class="field">
-            <label for="cfg-base">Custom web address (optional)</label>
-            <input type="text" id="cfg-base" placeholder="https://your-domain.com/">
-            <p class="hint">Leave empty to use this app's own address for QR codes. Only fill it in if you move to your own domain.</p>
-          </div>
-          <div><button class="reveal small" type="button" id="cfg-save">Save</button> <span class="hint" id="cfg-saved" hidden>Saved.</span></div>
-        </div>
-      </div>
-      <div class="pane">
-        <h3>Your card designs</h3>
-        <p class="hint">Cards show the Fairies Tell deck art, stored in the <code>cards</code> folder as <code>cards/the-fool.webp</code>, <code>cards/ace-of-cups.webp</code> and so on. To use your own design for a card, replace its file with one of the same name. Any card whose picture is missing shows the simple gold-framed placeholder.</p>
-        <p class="hint" style="margin-top:10px">Card ids are the card name in lowercase with dashes, such as <code>ace-of-cups</code> or <code>queen-of-swords</code>. The back of the cards can be replaced the same way with <code>CARD_BACK</code>.</p>
-      </div>
-    </div>
-  </section>
 </div>
 
 <div class="overlay" id="deck" hidden>
@@ -758,8 +743,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
-let cfg = store.get("tarot.cfg", { name: "", reader: "", base: "" });
-const appName = () => (cfg.name && cfg.name !== "Tarot Reading Studio" ? cfg.name : "Fairies Tell");
+const appName = () => "Fairies Tell";
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const fmtDate = d => { if (!d) return ""; const x = new Date(d + "T12:00:00"); return isNaN(x) ? d : x.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }); };
 
@@ -777,14 +761,12 @@ function renderBack() {
 function b64e(obj) { const s = JSON.stringify(obj); const b = btoa(unescape(encodeURIComponent(s))); return b.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
 function b64d(str) { str = str.replace(/-/g, "+").replace(/_/g, "/"); while (str.length % 4) str += "="; return JSON.parse(decodeURIComponent(escape(atob(str)))); }
 function shareLink(data) {
-  let base = (cfg.base || "").trim();
-  if (!base) base = location.href.split("#")[0];
-  return base.split("#")[0] + "#reading=" + b64e(data);
+  return location.href.split("#")[0] + "#reading=" + b64e(data);
 }
 function qrSvg(text) {
   if (typeof qrcode !== "function") return `<p class="warnbox">The QR code could not load. Check the internet connection.</p>`;
   try { const q = qrcode(0, text.length > 900 ? "L" : "M"); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
-  catch (e) { return `<p class="warnbox">This reading is too long for a QR code. Shorten the notes and try again.</p>`; }
+  catch (e) { return `<p class="warnbox">This reading is too long for a QR code. Try fewer questions.</p>`; }
 }
 function shareBlock(data) {
   const link = shareLink(data);
@@ -795,7 +777,7 @@ function shareBlock(data) {
       <p style="margin:4px 0 0">Scan with your phone camera to open this reading and save it as a PDF.</p>
       <p class="link editor-only">${esc(link)}</p>
       <div class="btns editor-only"><button type="button" data-copy="${esc(link)}">Copy link</button><button type="button" data-print>Print / Save PDF</button></div>
-      ${!cfg.base && (location.protocol === "file:" || /claude/.test(location.hostname)) ? `<p class="warnbox editor-only">This is a preview. QR codes work from the live app address.</p>` : ""}
+      ${(location.protocol === "file:" || /claude/.test(location.hostname)) ? `<p class="warnbox editor-only">This is a preview. QR codes work from the live app address.</p>` : ""}
     </div></div>`;
 }
 /* =========================================================
@@ -812,7 +794,7 @@ function spreadReport(d) {
   if (picks.some(p => !p)) return `<div class="empty"><h2>Your report appears here</h2><p>Choose a card for Past, Present and Future, then press Generate report.</p></div>`;
   let h = `<div class="eyebrow">${esc(appName())} · Three-card reading</div>
     <h2>${esc(d.n || "Your reading")}</h2>
-    <p class="meta">${esc(fmtDate(d.d))}${d.r ? " · Read by " + esc(d.r) : ""}${d.f ? "<br>Focus: " + esc(d.f) : ""}</p>
+    <p class="meta">${esc(fmtDate(d.d))}</p>
     <div class="spread">${picks.map(p => `<figure>${renderCard(p.card, p.rev)}<figcaption>${POS[p.k][0]}</figcaption>${p.rev ? `<span class="revtag">Reversed</span>` : ""}</figure>`).join("")}</div>`;
   picks.forEach(p => {
     const c = p.card, kw = p.rev ? c.rk : c.k;
@@ -823,7 +805,6 @@ function spreadReport(d) {
       <p>${POS[p.k][1]}</p>
       <p>${esc(p.rev ? c.r : c.u)}</p>
       <p>${POS[p.k][2]}the theme is <strong>${esc(kw.split(",")[0])}</strong>${c.suit ? `, in the area of ${SUITS[c.suit].theme}` : `, a Major Arcana card that marks a significant life lesson`}.</p>
-      ${p.note ? `<p class="reader">Reader’s note: ${esc(p.note)}</p>` : ""}
     </div></article>`;
   });
   h += `<div class="summary"><h3>The reading as a whole</h3>${spreadSummary(picks)}</div>`;
@@ -853,7 +834,7 @@ function questionsReport(d) {
   if (!picks.length) return `<div class="empty"><h2>Your report appears here</h2><p>Choose a card next to one or more questions, then press Generate report.</p></div>`;
   let h = `<div class="eyebrow">${esc(appName())} · Question reading</div>
     <h2>${esc(d.n || "Your questions")}</h2>
-    <p class="meta">${esc(fmtDate(d.d))}${d.r ? " · Read by " + esc(d.r) : ""} · ${picks.length} question${picks.length > 1 ? "s" : ""}</p>`;
+    <p class="meta">${esc(fmtDate(d.d))} · ${picks.length} question${picks.length > 1 ? "s" : ""}</p>`;
   let health = false;
   picks.forEach(p => {
     const c = p.card, kw = p.rev ? c.rk : c.k, tone = p.rev ? flipTone(c.tone) : c.tone;
@@ -868,7 +849,6 @@ function questionsReport(d) {
       <p>${lens}${esc(kw.split(",").slice(0, 2).join(" and").trim())}.</p>
       <p>${esc(p.rev ? c.r : c.u)}</p>
       ${tie ? `<p>${tie}</p>` : ""}
-      ${p.note ? `<p class="reader">Reader’s note: ${esc(p.note)}</p>` : ""}
     </div></article>`;
   });
   h += `<p class="disclaimer">Tarot is a tool for reflection and guidance. It does not replace professional ${health ? "medical, " : ""}legal or financial advice.${health ? " Please see a doctor about any health concerns." : ""}</p>`;
@@ -902,8 +882,7 @@ function renderTable() {
       <div class="pos">${label}<small>${SLOT_SUB[k]}</small></div>
       ${slotCardBtn("s" + n, p, label)}
       <div class="cname">${c ? esc(c.name) : `<span class="tap">Tap to choose</span>`}</div>
-      ${c ? `<div class="chiprow"><button type="button" class="chip" data-rev="s${n}" aria-pressed="${p.rev ? "true" : "false"}">${p.rev ? "↻ Reversed" : "Upright"}</button></div>
-      <textarea data-note="s${n}" placeholder="Your note (optional)" aria-label="${label} note">${esc(p.note)}</textarea>` : ""}
+      ${c ? `<div class="chiprow"><button type="button" class="chip" data-rev="s${n}" aria-pressed="${p.rev ? "true" : "false"}">${p.rev ? "↻ Reversed" : "Upright"}</button></div>` : ""}
     </div>`;
   }).join("");
   flipIn();
@@ -945,7 +924,6 @@ function renderChosen() {
         <button type="button" class="remove" data-remove="${n}" aria-label="Remove this question">✕</button></div>
         <div class="cname">${c ? esc(c.name) : `<span class="tap">Tap the card to choose what was drawn</span>`}</div>
         ${c ? `<div class="chiprow"><button type="button" class="chip" data-rev="q${n}" aria-pressed="${x.rev ? "true" : "false"}">${x.rev ? "↻ Reversed" : "Upright"}</button></div>` : ""}
-        <textarea data-note="q${n}" placeholder="Your note (optional)" aria-label="Note">${esc(x.note)}</textarea>
       </div></div>`;
   }).join("");
   flipIn();
@@ -994,11 +972,11 @@ function place(i) {
 
 /* ---------- Reveal ---------- */
 function spreadData() {
-  return { t: "s", n: state.client.trim(), d: state.date, f: state.focus.trim(), r: cfg.reader || "", c: state.spread.map(p => p.note.trim() ? [p.i, p.rev, p.note.trim()] : [p.i, p.rev]) };
+  return { t: "s", n: state.client.trim(), d: state.date, c: state.spread.map(p => [p.i, p.rev]) };
 }
 function questionData() {
-  const q = state.qs.filter(x => x.i != null).map(x => x.qi === -1 ? [-1, x.i, x.rev, x.note.trim(), x.text] : (x.note.trim() ? [x.qi, x.i, x.rev, x.note.trim()] : [x.qi, x.i, x.rev]));
-  return { t: "q", n: state.client.trim(), d: state.date, r: cfg.reader || "", q };
+  const q = state.qs.filter(x => x.i != null).map(x => x.qi === -1 ? [-1, x.i, x.rev, "", x.text] : [x.qi, x.i, x.rev]);
+  return { t: "q", n: state.client.trim(), d: state.date, q };
 }
 function revealSpread() {
   const missing = SLOT_KEYS.filter((k, n) => state.spread[n].i == null).map(k => POS[k][0]);
@@ -1019,24 +997,24 @@ function revealQuestions() {
 }
 
 /* ---------- Session ---------- */
-function syncSession() { $("#client").value = state.client; $("#date").value = state.date; $("#focus").value = state.focus; }
+function syncSession() { $("#client").value = state.client; $("#date").value = state.date; }
 function renderAll() { syncSession(); renderTable(); renderQuestions(); $("#s-report").innerHTML = ""; $("#q-report").innerHTML = ""; $("#s-status").textContent = ""; $("#q-status").textContent = ""; }
 function loadExample() {
   const f = n => CARDS.findIndex(c => c.name === n);
   state = blank();
-  state.client = "Example: Jordan"; state.focus = "Where is my life heading this year?";
+  state.client = "Example: Jordan";
   state.spread = [{ i: f("Five of Cups"), rev: 0, note: "" }, { i: f("The Hermit"), rev: 0, note: "" }, { i: f("The Star"), rev: 0, note: "" }];
   state.qs = [{ qi: 0, i: f("Two of Cups"), rev: 0, note: "" }, { qi: 4, i: f("Seven of Pentacles"), rev: 0, note: "" }, { qi: 8, i: f("Knight of Wands"), rev: 1, note: "" }];
   save(); renderAll();
 }
 
 /* ---------- Views ---------- */
-const VIEWS = ["fairy", "spread", "questions", "setup"];
+const VIEWS = ["fairy", "spread", "questions"];
 function show(view) {
   if (!VIEWS.includes(view)) view = "spread";
   document.querySelectorAll("[data-section]").forEach(s => s.hidden = s.dataset.section !== view);
   document.querySelectorAll(".modes a").forEach(a => { if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-  $("#session").hidden = view === "setup" || view === "fairy";
+  $("#session").hidden = view === "fairy";
   fairyShow(view === "fairy");
 }
 
@@ -1794,6 +1772,11 @@ function fairyShow(on) {
 /* =========================================================
    7. START
    ========================================================= */
+/* Print from the top so the "© FairiesTell.com" footer sits at the foot of every page, then return to where the reader was. */
+let printScroll = null;
+function printPage() { window.print(); }
+addEventListener("beforeprint", () => { printScroll = scrollY; scrollTo(0, 0); });
+addEventListener("afterprint", () => { if (printScroll != null) { scrollTo(0, printScroll); printScroll = null; } });
 function start() {
   stars();
   fairyInit();
@@ -1804,12 +1787,10 @@ function start() {
   } else {
     renderAll(); show(location.hash.slice(1));
   }
-  $("#cfg-name").value = cfg.name; $("#cfg-reader").value = cfg.reader; $("#cfg-base").value = cfg.base;
 
   addEventListener("hashchange", () => { if (!document.body.classList.contains("client")) show(location.hash.slice(1)); });
   $("#client").addEventListener("input", e => { state.client = e.target.value; save(); });
   $("#date").addEventListener("input", e => { state.date = e.target.value; save(); });
-  $("#focus").addEventListener("input", e => { state.focus = e.target.value; save(); });
   $("#newReading").onclick = () => { state = blank(); save(); renderAll(); $("#client").focus(); };
   $("#example").onclick = loadExample;
   $("#s-go").onclick = revealSpread;
@@ -1836,9 +1817,8 @@ function start() {
     const x = e.target.closest("[data-remove]"); if (x) { state.qs.splice(+x.dataset.remove, 1); save(); renderBank(); renderChosen(); return; }
     const c = e.target.closest("[data-copy]");
     if (c) { const t = c.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { c.textContent = "Copied"; }, () => { c.textContent = "Copy failed"; }); }
-    if (e.target.closest("[data-print]")) window.print();
+    if (e.target.closest("[data-print]")) printPage();
   });
-  document.addEventListener("input", e => { const n = e.target.closest("[data-note]"); if (n) { target(n.dataset.note).note = n.value; save(); } });
 
   // Deck picker
   $("#deckClose").onclick = closeDeck;
@@ -1852,11 +1832,6 @@ function start() {
   $("#deckGrid").addEventListener("click", e => { const b = e.target.closest("[data-card]"); if (b) place(+b.dataset.card); });
   $("#deckClear").onclick = () => { const t = target(deckKey), key = deckKey; t.i = null; t.rev = 0; save(); closeDeck(); rerender(key); };
 
-  // Setup
-  $("#cfg-save").onclick = () => {
-    cfg = { name: $("#cfg-name").value.trim(), reader: $("#cfg-reader").value.trim(), base: $("#cfg-base").value.trim() };
-    store.set("tarot.cfg", cfg); $("#appName").textContent = appName(); $("#cfg-saved").hidden = false;
-  };
 }
 start();
 </script>

@@ -1,8 +1,10 @@
 # Fairies Tell
 
-A one-page web app for tarot readers. Pick the cards drawn for a Past / Present / Future spread or for common questions, generate a report, and give the client a QR code that opens their reading on their phone so they can save it as a PDF.
+A one-page web app for tarot readers. Start on the home page, pick the cards drawn for one of 9 reading spreads (One-Card, Past/Present/Future, Mind/Body/Spirit, Love, Career, Two Paths, Horseshoe, Celtic Cross, Year Ahead) or for common questions, generate a report, and give the client a QR code that opens their reading on their phone so they can save it as a PDF.
 
 - Everything lives in `index.html`. No build step and no database: each reading is stored inside its own link.
 - Hosted on Vercel as a static site (import this repository, no settings needed).
 - Card art: the Fairies Tell deck in `cards/`. To swap in your own art, see `cards/README.md`.
 - Home-screen icon, favicons and header logo are in `icons/` (made from the Fairies Tell eye logo); `manifest.webmanifest` lets phones add the app to the home screen.
+- Reading history: every revealed reading is saved in the browser (localStorage key `ft.history`) and listed on the home page and at `#history`, grouped by spread.
+- Optional accounts: email sign-in link via Supabase (`api/config.js` hands the page the public Supabase address and key from Vercel's environment variables). Signed-in readings sync to the `readings` table.

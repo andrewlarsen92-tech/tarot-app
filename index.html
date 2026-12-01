@@ -81,6 +81,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     repeating-conic-gradient(from 0deg at 50% 50%, rgba(230,199,126,.10) 0 6deg, transparent 6deg 18deg),
     linear-gradient(160deg, #2E2163, #15102E);
   box-shadow: inset 0 0 0 5px #1E1744, inset 0 0 0 6px var(--gold-deep), 0 8px 24px rgba(0,0,0,.45); display: grid; place-items: center; }
+.cardback.custom::after { content: none; }
 .cardback::after { content: "✶"; font-size: 1.8rem; color: var(--gold); text-shadow: 0 0 18px var(--gold); }
 
 /* ---------- Spread table ---------- */
@@ -527,7 +528,7 @@ const LEAN = { "+": ["pos","Leans yes / favourable"], "~": ["mix","Mixed, depend
 const flipTone = t => t === "+" ? "~" : t === "~" ? "-" : "~";
 
 /* Optional: your own card back image, e.g. "cards/back.png". Leave empty for the built-in design. */
-const CARD_BACK = "";
+const CARD_BACK = "cards/back.webp";
 
 /* =========================================================
    4. HELPERS
@@ -550,7 +551,7 @@ function renderCard(card, reversed, lazy) {
     <span class="num">${esc(card.num)}</span><span class="sym" aria-hidden="true">${card.sym}</span><span class="nm">${esc(card.name)}</span>${art ? `<img src="${esc(art)}" alt=""${lazy ? ' loading="lazy"' : ""} decoding="async" onerror="this.remove()">` : ""}</div>`;
 }
 function renderBack() {
-  return CARD_BACK ? `<div class="cardback" style="background:url('${esc(CARD_BACK)}') center/cover"></div>` : `<div class="cardback"></div>`;
+  return CARD_BACK ? `<div class="cardback custom" style="background:url('${esc(CARD_BACK)}') center/cover"></div>` : `<div class="cardback"></div>`;
 }
 
 /* Encode a reading into a link (all data lives in the link itself, no server needed). */

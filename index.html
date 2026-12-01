@@ -228,6 +228,98 @@ body.client .sheet { max-width: 780px; margin: 24px auto 0; }
 .clientbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 28px; }
 .clientbrand { text-align: center; margin-top: 28px; color: var(--gold); font-family: var(--font-display); letter-spacing: .12em; }
 
+/* ---------- Fairy reading (self-guided, phone first) ---------- */
+.fairy { max-width: 620px; margin: 0 auto; }
+.fairy .intro { margin-top: 22px; }
+.fsay { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; margin: 16px auto 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 18px 18px 18px 4px; background: linear-gradient(135deg, rgba(159,134,255,.18), rgba(240,169,200,.10)); min-height: 72px; }
+.fsay .who { width: 40px; height: 40px; }
+.fsay p { margin: 0; font-family: var(--font-script); font-style: italic; font-size: 1.2rem; line-height: 1.35; color: #FBEFFF; }
+.fsay p.in { animation: sayIn .6s ease both; }
+@keyframes sayIn { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+
+.ftable { position: relative; margin: 16px auto 0; border-radius: 28px; padding: 14px 10px 18px; overflow: hidden;
+  background: radial-gradient(90% 60% at 50% 0%, rgba(240,169,200,.20), transparent 70%), radial-gradient(120% 100% at 50% 100%, #2A1854 0%, #1A0F38 55%, #120A28 100%);
+  border: 1px solid var(--gold-deep); box-shadow: inset 0 0 0 6px #160C30, inset 0 0 0 7px rgba(230,199,126,.35), inset 0 0 60px rgba(0,0,0,.6), 0 18px 50px rgba(0,0,0,.5); }
+.ftable::before { content: ""; position: absolute; inset: 22px; border-radius: 22px; border: 1px dashed rgba(230,199,126,.18); pointer-events: none; }
+.fzone { position: relative; height: var(--zh, 230px); }
+.fb { border-radius: 9px; border: 1px solid var(--gold-deep); background: var(--back) center/cover, linear-gradient(160deg, #2E2163, #15102E); box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+@keyframes breathe { 50% { box-shadow: 0 0 0 1px var(--gold), 0 0 44px rgba(230,199,126,.6), 0 0 80px rgba(240,169,200,.45); } }
+
+.fan { position: absolute; inset: 0; }
+.fcardbtn { position: absolute; left: calc(50% - var(--cw) / 2); top: var(--ft, 12px); width: var(--cw); aspect-ratio: 2 / 3; padding: 0; border: none; background: none; cursor: pointer; transform-origin: 50% var(--fr, 200px); -webkit-tap-highlight-color: transparent; }
+.fcardbtn .fb { position: absolute; inset: 0; transition: transform .2s, box-shadow .2s; }
+.fcardbtn:hover .fb, .fcardbtn:focus-visible .fb, .fcardbtn.touch .fb { transform: translateY(-14px); box-shadow: 0 0 0 1px var(--gold), 0 0 22px var(--gold-glow); }
+.fcardbtn:focus-visible { outline: none; }
+.fan.done .fcardbtn { pointer-events: none; }
+
+.fslots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; position: relative; margin-top: 6px; }
+.fslot { display: grid; justify-items: center; gap: 6px; text-align: center; min-width: 0; }
+.fslot .lbl { font-family: var(--font-display); color: var(--gold); letter-spacing: .16em; font-size: .74rem; text-transform: uppercase; }
+.fslot .nm { font-family: var(--font-display); font-size: .72rem; min-height: 2.4em; line-height: 1.2; color: var(--ink); opacity: 0; transition: opacity .6s .4s; }
+.fslot .nm.on { opacity: 1; }
+.fhole { width: min(100%, 118px); aspect-ratio: 2 / 3; border-radius: 10px; border: 1px dashed rgba(230,199,126,.35); position: relative; perspective: 900px; }
+.fhole.next { border-color: var(--rose); box-shadow: 0 0 18px rgba(240,169,200,.35); animation: breathe2 1.8s ease-in-out infinite; }
+@keyframes breathe2 { 50% { box-shadow: 0 0 30px rgba(240,169,200,.6); } }
+.fflip { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .9s cubic-bezier(.2,.8,.2,1); }
+.fflip.open { transform: rotateY(180deg); }
+.fflip > .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.fflip > .face.front { transform: rotateY(180deg); }
+.fflip .fb { position: absolute; inset: 0; }
+.fflip .tcard { --w: 100%; width: 100%; padding: 6px 3px; }
+.fflip .tcard .sym { font-size: 1.6rem; } .fflip .tcard .nm { font-size: .55rem; }
+.fflip.open .face.front .tcard { box-shadow: 0 0 0 1px var(--gold), 0 0 26px var(--gold-glow); }
+.fly { position: fixed; z-index: 50; pointer-events: none; margin: 0; }
+
+.fbtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 18px 0 0; position: relative; z-index: 3; }
+.ftable .fbtns { margin: 0 0 14px; }
+.fsay { scroll-margin-top: 130px; }
+.fqlist { margin-top: 10px; }
+.fbtns[hidden] { display: none; }
+
+/* Fairies */
+.sprite { position: absolute; left: 0; top: 0; width: 34px; height: 34px; pointer-events: none; z-index: 4; filter: drop-shadow(0 0 6px rgba(255,214,240,.9)); }
+.sprite svg { width: 100%; height: 100%; overflow: visible; }
+.sprite .wing { transform-box: fill-box; animation: flap .18s ease-in-out infinite alternate; }
+.sprite .wing.l { transform-origin: right center; } .sprite .wing.r { transform-origin: left center; }
+@keyframes flap { to { transform: scaleX(.35); } }
+.fsay .who .wing { animation-duration: .3s; }
+.spark { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 2px var(--rose), 0 0 14px 4px rgba(230,199,126,.6); pointer-events: none; z-index: 5; }
+
+/* Reading text */
+.fread { margin-top: 22px; }
+.fread[hidden], .fask[hidden] { display: none; }
+.fentry { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 14px; padding: 18px 0; border-top: 1px solid var(--line-soft); animation: rise .7s ease both; }
+.fentry:first-child { border-top: none; }
+.fentry .tcard { --w: 84px; padding: 6px 3px; } .fentry .tcard .sym { font-size: 1.5rem; } .fentry .tcard .nm { font-size: .52rem; }
+.fentry h3 { font-size: 1.05rem; }
+.fentry .eyebrow { font-size: .7rem; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+.fentry .kw { color: var(--gold); font-size: .82rem; margin: 2px 0 6px; font-weight: 700; }
+.fentry p { margin: 0 0 6px; }
+.fentry .fv { font-family: var(--font-script); font-style: italic; font-size: 1.12rem; color: var(--rose); }
+.fask { margin-top: 26px; text-align: center; }
+.fask h3 { font-size: 1.2rem; color: var(--gold); }
+.fask form { display: flex; gap: 8px; margin-top: 12px; }
+.fask input { flex: 1; min-width: 0; background: rgba(255,255,255,0.06); border: 1px solid var(--line); border-radius: 999px; padding: 12px 16px; font-size: 16px; }
+.fask input:focus { border-color: var(--gold); outline: none; box-shadow: 0 0 0 3px var(--gold-glow); }
+.fideas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+.fideas button { background: rgba(255,255,255,.04); border: 1px solid var(--line-soft); color: var(--muted); border-radius: 999px; padding: 6px 12px; font-size: .82rem; cursor: pointer; }
+.fideas button:hover { color: var(--ink); border-color: var(--gold); }
+.fqtable { margin-top: 14px; }
+.fqtable[hidden] { display: none; }
+.fqtable .fq { text-align: center; font-family: var(--font-script); font-style: italic; font-size: 1.15rem; color: var(--ink); margin: 2px 8px 0; position: relative; z-index: 2; }
+.fqlist .fentry .fhole { width: 84px; border: none; }
+.fqlist .fentry { align-items: start; }
+@media (max-width: 380px) { .fentry { grid-template-columns: 72px minmax(0, 1fr); } .fentry .tcard, .fqlist .fentry .fhole { --w: 72px; width: 72px; } }
+.fzone { transition: height .7s ease; }
+.fpile { position: absolute; inset: 0; cursor: pointer; }
+.fpile .fb, .fan .fdeal { position: absolute; left: calc(50% - var(--cw) / 2); top: calc(50% - var(--cw) * .75); width: var(--cw); aspect-ratio: 2 / 3; }
+.fpile.appear { animation: deckIn 1.4s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes deckIn { 0% { opacity: 0; transform: translateY(-50px) scale(.4) rotate(-14deg); filter: blur(8px) brightness(2.2); } 60% { opacity: 1; filter: blur(0) brightness(1.4); } 100% { opacity: 1; transform: none; filter: none; } }
+.fpile.glow .fb:last-child { box-shadow: 0 0 0 1px var(--gold), 0 0 30px var(--gold-glow), 0 0 60px rgba(240,169,200,.35); animation: breathe 2.4s ease-in-out infinite; }
+.spark.fx { position: fixed; z-index: 60; }
+.fentry .ftext > * { animation: rise .7s ease both; }
+.fentry .ftext.wait { visibility: hidden; }
+
 @keyframes rise { from { opacity: .4; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes settle { from { transform: translateY(6px); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -251,6 +343,7 @@ body.client .sheet { max-width: 780px; margin: 24px auto 0; }
         <h1 id="appName">Tarot Reading Studio</h1>
       </div>
       <nav class="modes" aria-label="Reading type">
+        <a href="#fairy" data-view="fairy">✧ Fairy Reading</a>
         <a href="#spread" data-view="spread">Three-Card Spread</a>
         <a href="#questions" data-view="questions">Questions</a>
         <a href="#setup" data-view="setup">Setup</a>
@@ -311,6 +404,40 @@ body.client .sheet { max-width: 780px; margin: 24px auto 0; }
     </div>
     <p class="status" id="q-status"></p>
     <div class="sheet" id="q-report" aria-live="polite"></div>
+  </section>
+
+  <!-- FAIRY READING (self-guided, for the person on their own phone) -->
+  <section data-section="fairy" hidden>
+    <div class="fairy">
+      <div class="intro">
+        <h2>A Reading by the Fairies</h2>
+        <p>Let the fairies shuffle, lay out the cards and read them for you.</p>
+      </div>
+      <div class="fsay" aria-live="polite">
+        <span class="who sprite" style="position:static;filter:drop-shadow(0 0 8px rgba(255,214,240,.9))" aria-hidden="true"></span>
+        <p id="fSay"></p>
+      </div>
+      <div class="ftable" id="fTable">
+        <div class="fzone" id="fZone"></div>
+        <div class="fbtns" id="fBtns"></div>
+        <div class="fslots" id="fSlots"></div>
+      </div>
+      <div class="sheet fread" id="fRead" hidden></div>
+      <div class="fask" id="fAsk" hidden>
+        <h3>Ask the fairies a question</h3>
+        <form id="fAskForm">
+          <input type="text" id="fAskText" placeholder="Type your question" aria-label="Your question" autocomplete="off" maxlength="160">
+          <button class="reveal small" type="submit">Ask</button>
+        </form>
+        <div class="fideas" id="fIdeas"></div>
+        <div class="fbtns"><button class="ghostlink" type="button" id="fRestart">Start a new reading</button></div>
+      </div>
+      <div class="ftable fqtable" id="fQTable" hidden>
+        <p class="fq" id="fQText"></p>
+        <div class="fzone" id="fQZone"></div>
+      </div>
+      <div class="fqlist" id="fQList"></div>
+    </div>
   </section>
 
   <!-- SETUP -->
@@ -607,7 +734,12 @@ function spreadReport(d) {
       ${p.note ? `<p class="reader">Reader’s note: ${esc(p.note)}</p>` : ""}
     </div></article>`;
   });
-  // Overall summary
+  h += `<div class="summary"><h3>The reading as a whole</h3>${spreadSummary(picks)}</div>`;
+  h += `<p class="disclaimer">Tarot is a tool for reflection and guidance. It does not replace professional medical, legal or financial advice.</p>`;
+  return h;
+}
+/* Overall summary of a three-card reading (picks: [{ card, rev }] for past, present, future). */
+function spreadSummary(picks) {
   const majors = picks.filter(p => !p.card.suit).length;
   const revs = picks.filter(p => p.rev).length;
   const suitCount = {}; picks.forEach(p => { if (p.card.suit) suitCount[p.card.suit] = (suitCount[p.card.suit] || 0) + 1; });
@@ -618,9 +750,7 @@ function spreadReport(d) {
   if (revs >= 2) s += `<p>Several reversed cards suggest that much of the work right now is inner work: releasing old patterns and clearing blocks before moving forward.</p>`;
   const ft = picks[2].rev ? flipTone(picks[2].card.tone) : picks[2].card.tone;
   s += ft === "+" ? `<p>The outlook is encouraging. Keep going in the direction you are heading.</p>` : ft === "~" ? `<p>The outlook is open. What you choose next will shape how things unfold.</p>` : `<p>The future card shows challenges, but it is a warning, not a sentence. Knowing what lies ahead gives you the chance to prepare and change course.</p>`;
-  h += `<div class="summary"><h3>The reading as a whole</h3>${s}</div>`;
-  h += `<p class="disclaimer">Tarot is a tool for reflection and guidance. It does not replace professional medical, legal or financial advice.</p>`;
-  return h;
+  return s;
 }
 
 function questionsReport(d) {
@@ -809,12 +939,13 @@ function loadExample() {
 }
 
 /* ---------- Views ---------- */
-const VIEWS = ["spread", "questions", "setup"];
+const VIEWS = ["fairy", "spread", "questions", "setup"];
 function show(view) {
   if (!VIEWS.includes(view)) view = "spread";
   document.querySelectorAll("[data-section]").forEach(s => s.hidden = s.dataset.section !== view);
   document.querySelectorAll(".modes a").forEach(a => { if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-  $("#session").hidden = view === "setup";
+  $("#session").hidden = view === "setup" || view === "fairy";
+  fairyShow(view === "fairy");
 }
 
 /* Client view: opened from a QR code */
@@ -852,10 +983,400 @@ function stars() {
 }
 
 /* =========================================================
+   6b. FAIRY READING
+   A self-guided reading for someone on their own phone.
+   The fairies shuffle, fan the deck on the table, and the
+   person picks Past, Present and Future, then can ask
+   questions and draw one card for each.
+   ========================================================= */
+const F = { stage: "new", deck: [], fan: [], picks: [], busy: false, q: "" };
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = ms => new Promise(r => setTimeout(r, reduceMotion() ? Math.min(ms, 60) : ms));
+const anim = (el, frames, opts) => reduceMotion() ? Promise.resolve() : el.animate(frames, Object.assign({ fill: "both" }, opts)).finished.catch(() => {});
+const FAIRY_SVG = `<svg viewBox="-20 -20 40 40" aria-hidden="true"><defs><radialGradient id="fglow"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#FFE6F5"/><stop offset="1" stop-color="#F0A9C8" stop-opacity="0"/></radialGradient></defs>
+  <g class="wing l"><ellipse cx="-8" cy="-6" rx="8" ry="11" transform="rotate(-30 -8 -6)" fill="rgba(214,232,255,.55)" stroke="rgba(255,255,255,.85)" stroke-width=".7"/><ellipse cx="-6" cy="5" rx="5" ry="7" transform="rotate(25 -6 5)" fill="rgba(240,200,235,.45)" stroke="rgba(255,255,255,.7)" stroke-width=".6"/></g>
+  <g class="wing r"><ellipse cx="8" cy="-6" rx="8" ry="11" transform="rotate(30 8 -6)" fill="rgba(214,232,255,.55)" stroke="rgba(255,255,255,.85)" stroke-width=".7"/><ellipse cx="6" cy="5" rx="5" ry="7" transform="rotate(-25 6 5)" fill="rgba(240,200,235,.45)" stroke="rgba(255,255,255,.7)" stroke-width=".6"/></g>
+  <circle r="10" fill="url(#fglow)"/><circle r="2.6" fill="#fff"/><circle cy="-4.6" r="1.6" fill="#FFF4FB"/></svg>`;
+const FPOS = {
+  past: ["Your Past", "The fairies flutter back through your story. This card shows what shaped you and brought you here."],
+  present: ["Your Present", "This card glows around you right now. It shows where you stand today and the energy surrounding you."],
+  future: ["Your Future", "The fairies peek down the path ahead. This card shows where things are heading. The future is not fixed, and your choices shape it."]
+};
+const CAT_WORDS = [
+  ["love", /\b(love|lover|relationship|partner|boyfriend|girlfriend|husband|wife|crush|ex|marry|marriage|married|dating|date|romance|romantic|soulmate|single|feel about me|heart|kiss)\b/],
+  ["money", /\b(money|financ\w*|debt|debts|saving\w*|savings|rich|wealth\w*|invest\w*|buy|purchase|loan|pay|paid|income|salary|lottery|afford|bills?|cash)\b/],
+  ["career", /\b(job|jobs|career|work|working|boss|promotion|promoted|business|interview|study|studies|school|exam|exams|university|college|degree|client|clients|project)\b/],
+  ["health", /\b(health|healthy|ill|illness|sick|energy|stress|stressed|anxiety|anxious|sleep|body|heal|healing|pregnant|pregnancy|doctor|weight|tired|surgery)\b/],
+  ["home", /\b(family|home|house|move|moving|mother|father|mom|mum|dad|parents?|child|children|kids?|son|daughter|brother|sister|friends?|trust|neighbou?rs?|pet|baby)\b/],
+  ["growth", /\b(purpose|grow|growth|myself|spiritual|let go|holding me back|path|meaning|confiden\w*|happy|happiness|lesson|soul|dream|dreams)\b/]
+];
+const guessCat = t => { const x = t.toLowerCase(); const hit = CAT_WORDS.find(([, re]) => re.test(x)); return hit ? hit[0] : "general"; };
+const FIDEAS = [0, 4, 7, 16, 18];
+
+/* ---------- Fairies flying around the table ---------- */
+const FF = { host: null, sprites: [], focus: null, on: false, trail: 0 };
+function fairiesTo(host) {
+  FF.sprites.forEach(s => { clearTimeout(s.t); s.el.remove(); });
+  FF.host = host; FF.sprites = [];
+  if (!host) return;
+  const W = host.clientWidth || 320, H = host.clientHeight || 260;
+  for (let n = 0; n < 3; n++) {
+    const el = document.createElement("span"); el.className = "sprite"; el.innerHTML = FAIRY_SVG;
+    const s = { el, x: 20 + Math.random() * (W - 60), y: 10 + Math.random() * (H - 50), a: n * 2.1, t: 0 };
+    el.style.transform = `translate(${s.x}px, ${s.y}px)`;
+    host.appendChild(el); FF.sprites.push(s);
+    if (!reduceMotion()) s.t = setTimeout(() => hop(s), 200 + n * 300);
+  }
+}
+function hop(s) {
+  if (!FF.on || !FF.host || !document.contains(s.el)) return;
+  const W = FF.host.clientWidth, H = FF.host.clientHeight;
+  let tx, ty, d;
+  if (FF.focus) {
+    s.a += 1.1 + Math.random() * .5;
+    const f = FF.focus;
+    tx = f.x + Math.cos(s.a) * f.r - 17; ty = f.y + Math.sin(s.a) * f.r * .6 - 17; d = 380;
+  } else {
+    tx = 8 + Math.random() * Math.max(10, W - 50); ty = 6 + Math.random() * Math.max(10, H - 46);
+    d = 1400 + Math.random() * 1600;
+  }
+  s.el.style.transition = `transform ${d}ms cubic-bezier(.45,.05,.55,.95)`;
+  s.el.style.transform = `translate(${tx}px, ${ty}px)`;
+  s.x = tx; s.y = ty;
+  s.t = setTimeout(() => hop(s), d);
+}
+function spark(parent, x, y, dx, dy, fixed) {
+  const p = document.createElement("span"); p.className = "spark" + (fixed ? " fx" : "");
+  p.style.left = x + "px"; p.style.top = y + "px";
+  const sz = .5 + Math.random() * .8;
+  parent.appendChild(p);
+  p.animate([{ transform: `scale(${sz})`, opacity: 1 }, { transform: `translate(${dx}px, ${dy}px) scale(0)`, opacity: 0 }], { duration: 700 + Math.random() * 600, easing: "cubic-bezier(.2,.7,.3,1)" }).finished.then(() => p.remove(), () => p.remove());
+}
+function burst(el, n) {
+  if (reduceMotion() || !el) return;
+  const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  for (let i = 0; i < (n || 16); i++) {
+    const a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 60;
+    spark(document.body, cx + (Math.random() - .5) * r.width * .6, cy + (Math.random() - .5) * r.height * .6, Math.cos(a) * d, Math.sin(a) * d, true);
+  }
+}
+function trail() {
+  if (!FF.on || reduceMotion() || document.hidden || !FF.host) return;
+  const hr = FF.host.getBoundingClientRect();
+  FF.sprites.forEach(s => {
+    const r = s.el.getBoundingClientRect();
+    spark(FF.host, r.left - hr.left + r.width / 2, r.top - hr.top + r.height / 2 + 4, (Math.random() - .5) * 10, 14 + Math.random() * 16);
+  });
+}
+function fairiesOn(on) {
+  if (FF.on === on) return;
+  FF.on = on;
+  clearInterval(FF.trail);
+  if (on) { FF.trail = setInterval(trail, 170); FF.sprites.forEach(s => { clearTimeout(s.t); if (!reduceMotion()) hop(s); }); }
+  else FF.sprites.forEach(s => clearTimeout(s.t));
+}
+function focusOn(el, r) {
+  if (!el || !FF.host) { FF.focus = null; return; }
+  const hr = FF.host.getBoundingClientRect(), e = el.getBoundingClientRect();
+  FF.focus = { x: e.left - hr.left + e.width / 2, y: e.top - hr.top + e.height / 2, r: r || Math.max(60, e.width) };
+  FF.sprites.forEach(s => { clearTimeout(s.t); hop(s); });
+}
+
+/* ---------- Narration ---------- */
+function say(text) {
+  const p = $("#fSay"); p.classList.remove("in"); void p.offsetWidth; p.textContent = text; p.classList.add("in");
+}
+function fButtons(html) { $("#fBtns").innerHTML = html; $("#fBtns").hidden = !html; }
+
+/* ---------- The deck on the table ---------- */
+function fanGeom(zone) {
+  const W = zone.clientWidth || 320;
+  const n = W < 420 ? 19 : 25;
+  const cw = Math.round(Math.min(72, Math.max(44, W / 6.4))), ch = cw * 1.5;
+  const A = 112 * Math.PI / 180;
+  const R = Math.min((W - cw - 18) / (2 * Math.sin(A / 2)), 330);
+  const top = 26, drop = R * (1 - Math.cos(A / 2));
+  const zh = Math.round(Math.max(top + drop + ch * .6 + cw * .85 + 14, top + ch + 16));
+  return { n, cw, ch, A, R, top, zh };
+}
+function setZone(zone, g) {
+  zone.style.setProperty("--cw", g.cw + "px");
+  zone.style.setProperty("--fr", g.R + "px");
+  zone.style.setProperty("--ft", g.top + "px");
+  zone.style.setProperty("--zh", g.zh + "px");
+}
+function showPile(zone, appear) {
+  const g = fanGeom(zone); setZone(zone, g);
+  zone.innerHTML = `<div class="fpile${appear ? " appear" : ""} glow" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<span class="fb" style="transform:translate(${(i % 3 - 1) * .4}px, ${-i * .9}px)"></span>`).join("")}</div>`;
+  return g;
+}
+async function shufflePile(zone, rounds) {
+  const cards = [...zone.querySelectorAll(".fpile .fb")], g = fanGeom(zone);
+  const pile = zone.querySelector(".fpile"); pile.classList.remove("glow", "appear");
+  const base = i => `translate(${(i % 3 - 1) * .4}px, ${-i * .9}px)`;
+  const riffle = () => Promise.all(cards.map((el, i) => {
+    const side = i % 2 ? 1 : -1, dx = side * g.cw * (.7 + Math.random() * .15);
+    return anim(el, [
+      { transform: base(i) },
+      { transform: `translate(${dx}px, ${-10 - i * 1.2}px) rotate(${side * 14}deg)`, offset: .38 },
+      { transform: `translate(${dx * .85}px, ${-6 - i}px) rotate(${side * 9}deg)`, offset: .55 },
+      { transform: base(i) }
+    ], { duration: 900, delay: (i % 2 ? i : cards.length - i) * 28, easing: "cubic-bezier(.5,0,.3,1)" });
+  }));
+  const swirl = () => Promise.all(cards.map((el, i) => {
+    const a = i / cards.length * Math.PI * 2, r = Math.min(g.cw * 1.6, zone.clientWidth / 2 - g.cw * .7);
+    const at = (ang, rot) => `translate(${Math.cos(ang) * r}px, ${Math.sin(ang) * r * .45}px) rotate(${rot}deg)`;
+    return anim(el, [
+      { transform: base(i) },
+      { transform: at(a, a * 57 + 90), offset: .3 },
+      { transform: at(a + 2.2, a * 57 + 220), offset: .65 },
+      { transform: base(i) }
+    ], { duration: 1700, delay: i * 18, easing: "ease-in-out" });
+  }));
+  for (const step of rounds) { await (step === "s" ? swirl() : riffle()); }
+}
+function dealFan(zone, cards, onPick) {
+  const g = fanGeom(zone); setZone(zone, g);
+  const fromY = g.zh / 2 - g.ch / 2 - g.top;
+  zone.innerHTML = `<div class="fan" role="group" aria-label="The cards laid out on the table"></div>`;
+  const fan = zone.firstChild;
+  const btns = cards.map((c, k) => {
+    const th = -g.A / 2 + k * g.A / (cards.length - 1 || 1);
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "fcardbtn"; b.dataset.k = k; b.dataset.th = th;
+    b.setAttribute("aria-label", `Card ${k + 1} of ${cards.length}`);
+    b.innerHTML = `<span class="fb"></span>`;
+    b.style.transform = `rotate(${th}rad)`;
+    b.addEventListener("click", () => onPick(b, c));
+    b.addEventListener("touchstart", () => { fan.querySelectorAll(".touch").forEach(x => x.classList.remove("touch")); b.classList.add("touch"); }, { passive: true });
+    fan.appendChild(b);
+    return b;
+  });
+  return Promise.all(btns.map((b, k) => anim(b, [
+    { transform: `translateY(${fromY}px) rotate(0rad)`, opacity: k ? 0 : 1 },
+    { transform: `translateY(${fromY}px) rotate(0rad)`, opacity: 1, offset: .05 },
+    { transform: `rotate(${b.dataset.th}rad)`, opacity: 1 }
+  ], { duration: 650, delay: k * 40, easing: "cubic-bezier(.2,.8,.2,1)", fill: "none" })));
+}
+async function gatherFan(zone) {
+  const fan = zone.querySelector(".fan"); if (!fan) return;
+  fan.classList.add("done");
+  const g = fanGeom(zone), toY = g.zh / 2 - g.ch / 2 - g.top;
+  await Promise.all([...fan.children].map((b, k) => anim(b, [
+    { transform: `rotate(${b.dataset.th}rad)`, opacity: 1 },
+    { transform: `translateY(${toY - 30}px) rotate(0rad) scale(.6)`, opacity: 0 }
+  ], { duration: 600, delay: k * 18, easing: "ease-in" })));
+  zone.innerHTML = "";
+}
+/* Fly a card from the fan to a spot on the table, then leave a face-down card there. */
+async function flyTo(btn, hole) {
+  const th = +btn.dataset.th, src = btn.getBoundingClientRect(), dst = hole.getBoundingClientRect();
+  const cw = btn.offsetWidth, ch = btn.offsetHeight;
+  const sx = src.left + src.width / 2, sy = src.top + src.height / 2, tx = dst.left + dst.width / 2, ty = dst.top + dst.height / 2;
+  const s = dst.width / cw;
+  const fly = document.createElement("span");
+  fly.className = "fb fly";
+  Object.assign(fly.style, { left: sx - cw / 2 + "px", top: sy - ch / 2 + "px", width: cw + "px", height: ch + "px" });
+  document.body.appendChild(fly);
+  btn.style.visibility = "hidden";
+  burst(btn, 12);
+  await anim(fly, [
+    { transform: `rotate(${th}rad)` },
+    { transform: `translate(${(tx - sx) * .45}px, ${(ty - sy) * .45 - 50}px) rotate(${th / 2 + .2}rad) scale(${1.25})`, offset: .45 },
+    { transform: `translate(${tx - sx}px, ${ty - sy}px) rotate(0rad) scale(${s})` }
+  ], { duration: 900, easing: "cubic-bezier(.4,0,.2,1)" });
+  hole.innerHTML = `<div class="fflip"><div class="face back"><span class="fb"></span></div><div class="face front"></div></div>`;
+  hole.classList.remove("next");
+  fly.remove(); btn.remove();
+}
+function turnOver(hole, card) {
+  const flip = hole.querySelector(".fflip");
+  flip.querySelector(".front").innerHTML = renderCard(CARDS[card.i], card.rev);
+  requestAnimationFrame(() => requestAnimationFrame(() => flip.classList.add("open")));
+  burst(hole, 22);
+}
+
+/* ---------- The three-card reading ---------- */
+function fairyStart(appear) {
+  F.stage = "intro"; F.deck = []; F.picks = []; F.busy = false;
+  $("#fRead").hidden = true; $("#fRead").innerHTML = "";
+  $("#fQList").innerHTML = ""; $("#fQTable").hidden = true; $("#fAsk").hidden = true;
+  $("#fSlots").innerHTML = SLOT_KEYS.map(k => `<div class="fslot"><div class="lbl">${POS[k][0]}</div><div class="fhole" data-hole="${k}"></div><div class="nm"></div></div>`).join("");
+  $("#fSlots").hidden = false;
+  showPile($("#fZone"), appear !== false);
+  say("Shh… the fairies have heard you. They have carried their deck to the table and are waiting for you. Hold a little wish in your heart, then ask them to shuffle.");
+  fButtons(`<button class="reveal" type="button" id="fShuffle">✦ Shuffle the deck ✦</button>`);
+  fairiesTo($("#fTable"));
+}
+function newDeck() {
+  const d = CARDS.map((c, i) => ({ i, rev: Math.random() < .25 }));
+  for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+  return d;
+}
+async function fairyShuffle() {
+  if (F.busy || F.stage !== "intro") return;
+  F.busy = true; F.stage = "shuffle"; fButtons("");
+  document.querySelector(".fsay").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
+  F.deck = newDeck();
+  const zone = $("#fZone");
+  say("The fairies are shuffling the cards…");
+  focusOn(zone.querySelector(".fpile .fb:last-child"), 70);
+  await shufflePile(zone, ["r"]);
+  say("…swirling them through the starlight, whispering your name into every one…");
+  await shufflePile(zone, ["s", "r"]);
+  FF.focus = null; fairiesOn(false); fairiesOn(true);
+  say("The cards are spread across the table for you. Let your finger wander, and choose the card that calls to you for your Past.");
+  F.fan = F.deck.slice(0, fanGeom(zone).n);
+  await dealFan(zone, F.fan, pickSpread);
+  $('[data-hole="past"]').classList.add("next");
+  F.stage = "pick"; F.busy = false;
+}
+async function pickSpread(btn, card) {
+  if (F.busy || F.stage !== "pick") return;
+  F.busy = true;
+  const n = F.picks.length, key = SLOT_KEYS[n];
+  F.picks.push(card); F.deck = F.deck.filter(c => c !== card);
+  const hole = $(`[data-hole="${key}"]`);
+  focusOn(hole, 50);
+  await flyTo(btn, hole);
+  FF.focus = null;
+  if (F.picks.length < 3) {
+    const nx = SLOT_KEYS[F.picks.length];
+    $(`[data-hole="${nx}"]`).classList.add("next");
+    say(nx === "present" ? "Lovely. Now choose a card for your Present." : "And last of all, choose the card for your Future.");
+    F.busy = false; return;
+  }
+  F.stage = "reveal";
+  say("The fairies gather the rest of the deck… and turn your cards over.");
+  const zone = $("#fZone");
+  await gatherFan(zone);
+  zone.style.setProperty("--zh", "0px");
+  await wait(500);
+  for (let k = 0; k < 3; k++) {
+    const hole = $(`[data-hole="${SLOT_KEYS[k]}"]`);
+    focusOn(hole, 46);
+    turnOver(hole, F.picks[k]);
+    const nm = hole.parentNode.querySelector(".nm");
+    const c = CARDS[F.picks[k].i];
+    nm.textContent = c.name + (F.picks[k].rev ? " (reversed)" : ""); nm.classList.add("on");
+    await wait(1100);
+  }
+  FF.focus = null; fairiesOn(false); fairiesOn(true);
+  showSpreadReading();
+  F.stage = "read"; F.busy = false;
+}
+function fEntry(card, head, eyebrow, extra, after) {
+  const c = CARDS[card.i], kw = card.rev ? c.rk : c.k;
+  return `<article class="fentry">${renderCard(c, card.rev)}<div class="ftext">
+    <div class="eyebrow">${esc(eyebrow)}</div>
+    <h3>${esc(head)}</h3>
+    <div class="kw">${esc(kw)}</div>
+    ${extra}
+    <p>${esc(card.rev ? c.r : c.u)}</p>${after || ""}
+  </div></article>`;
+}
+function showSpreadReading() {
+  const picks = F.picks.map((p, n) => ({ k: SLOT_KEYS[n], card: CARDS[p.i], rev: p.rev }));
+  let h = `<div class="eyebrow">What the fairies see</div><h2>Your Past, Present and Future</h2><p class="meta">${esc(fmtDate(today()))}</p>`;
+  F.picks.forEach((p, n) => {
+    const k = SLOT_KEYS[n], c = CARDS[p.i], kw = p.rev ? c.rk : c.k;
+    h += fEntry(p, c.name + (p.rev ? " (reversed)" : ""), FPOS[k][0],
+      `<p class="fv">${FPOS[k][1]}</p>`,
+      `<p>The theme here is <strong>${esc(kw.split(",")[0])}</strong>${c.suit ? `, in the area of ${SUITS[c.suit].theme}` : `, and as a Major Arcana card it marks a big life lesson`}.</p>`);
+  });
+  h += `<div class="summary"><h3>The fairies’ message for you</h3>${spreadSummary(picks)}</div>`;
+  h += `<p class="disclaimer">Tarot is a tool for reflection and guidance. It does not replace professional medical, legal or financial advice.</p>`;
+  const box = $("#fRead"); box.innerHTML = h; box.hidden = false;
+  say("Here is what the fairies see for you. Read it slowly, and see what feels true.");
+  box.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
+  setTimeout(openAsk, 400);
+}
+
+/* ---------- Questions ---------- */
+function openAsk(again) {
+  $("#fAsk").hidden = false;
+  $("#fAsk h3").textContent = again ? "Ask the fairies another question" : "Is something on your heart? Ask the fairies a question";
+  $("#fIdeas").innerHTML = FIDEAS.map(i => `<button type="button" data-idea="${i}">${esc(QUESTIONS[i][1])}</button>`).join("");
+  $("#fAskText").value = "";
+}
+async function fairyAsk(text) {
+  text = text.trim();
+  if (!text || F.busy) return;
+  F.busy = true; F.q = text; F.stage = "qshuffle";
+  if (F.deck.length < 1) F.deck = newDeck().filter(d => !F.picks.some(p => p.i === d.i));
+  $("#fAsk").hidden = true;
+  const table = $("#fQTable"), zone = $("#fQZone");
+  $("#fQText").textContent = "“" + text + "”";
+  table.hidden = false;
+  showPile(zone, true);
+  fairiesTo(table); fairiesOn(false); fairiesOn(true);
+  table.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" });
+  say("The fairies listen to your question and mix the cards once more…");
+  await wait(900);
+  for (let i = F.deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [F.deck[i], F.deck[j]] = [F.deck[j], F.deck[i]]; }
+  focusOn(zone.querySelector(".fpile .fb:last-child"), 60);
+  await shufflePile(zone, ["r", "r"]);
+  FF.focus = null; fairiesOn(false); fairiesOn(true);
+  say("Hold your question in your heart… and choose one card.");
+  F.fan = F.deck.slice(0, Math.min(fanGeom(zone).n, F.deck.length));
+  await dealFan(zone, F.fan, pickQuestion);
+  F.stage = "qpick"; F.busy = false;
+}
+async function pickQuestion(btn, card) {
+  if (F.busy || F.stage !== "qpick") return;
+  F.busy = true;
+  F.deck = F.deck.filter(c => c !== card);
+  const c = CARDS[card.i], cat = guessCat(F.q), tone = card.rev ? flipTone(c.tone) : c.tone, kw = card.rev ? c.rk : c.k;
+  const lens = LENS[cat][tone === "+" ? 0 : 1];
+  const tie = c.suit && SUIT_TIE[cat] ? (card.rev ? "" : SUIT_TIE[cat][c.suit]) : (!c.suit ? "As a Major Arcana card, this answer carries extra weight. It points to an important turning point rather than a passing moment." : "");
+  const row = document.createElement("article");
+  row.className = "fentry";
+  row.innerHTML = `<div class="fhole"></div><div class="ftext wait">
+    <div class="eyebrow">${esc(CATS[cat])}</div>
+    <h3>${esc(F.q)}</h3>
+    <div class="kw">${esc(c.name)}${card.rev ? " (reversed)" : ""} · ${esc(kw)}</div>
+    <span class="lean ${LEAN[tone][0]}">${LEAN[tone][1]}</span>
+    <p class="fv">The fairies whisper: ${lens}${esc(kw.split(",").slice(0, 2).join(" and").trim())}.</p>
+    <p>${esc(card.rev ? c.r : c.u)}</p>
+    ${tie ? `<p>${tie}</p>` : ""}
+    ${cat === "health" ? `<p class="disclaimer" style="text-align:left;margin:6px 0 0">Please see a doctor about any health concerns.</p>` : ""}
+  </div>`;
+  $("#fQList").prepend(row);
+  const hole = row.querySelector(".fhole");
+  await flyTo(btn, hole);
+  say("The fairies turn your card over…");
+  turnOver(hole, card);
+  await wait(900);
+  row.querySelector(".ftext").classList.remove("wait");
+  await gatherFan($("#fQZone"));
+  $("#fQTable").hidden = true;
+  fairiesTo($("#fTable")); fairiesOn(false); fairiesOn(true);
+  say("The fairies have answered. You can ask them something else whenever you like.");
+  openAsk(true);
+  row.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "nearest" });
+  F.stage = "read"; F.busy = false;
+}
+function fairyInit() {
+  document.documentElement.style.setProperty("--back", CARD_BACK ? `url("${CARD_BACK}")` : "none");
+  document.querySelector(".fsay .who").innerHTML = FAIRY_SVG;
+  $("#fBtns").addEventListener("click", e => { if (e.target.closest("#fShuffle")) fairyShuffle(); });
+  $("#fZone").addEventListener("click", e => { if (e.target.closest(".fpile")) fairyShuffle(); });
+  $("#fAskForm").addEventListener("submit", e => { e.preventDefault(); fairyAsk($("#fAskText").value); });
+  $("#fIdeas").addEventListener("click", e => { const b = e.target.closest("[data-idea]"); if (b) fairyAsk(QUESTIONS[+b.dataset.idea][1]); });
+  $("#fRestart").onclick = () => { if (!F.busy) { fairyStart(); $("#fTable").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" }); } };
+  document.addEventListener("visibilitychange", () => fairiesOn(!document.hidden && !document.querySelector('[data-section="fairy"]').hidden));
+}
+function fairyShow(on) {
+  if (on && F.stage === "new") fairyStart();
+  fairiesOn(on);
+}
+
+/* =========================================================
    7. START
    ========================================================= */
 function start() {
   stars();
+  fairyInit();
   $("#appName").textContent = appName();
   const m = location.hash.match(/^#reading=([A-Za-z0-9_-]+)/);
   if (m) {

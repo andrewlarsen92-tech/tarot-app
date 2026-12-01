@@ -521,11 +521,9 @@ a.reveal, a.secondary { display: inline-block; text-decoration: none; }
 @media (min-width: 641px) { #fRead > *, .fslots { scroll-margin-top: 140px; } }
 #fChoose .splist { margin-top: 18px; }
 /* home title in the header (home page only) */
-.hometitle { display: none; text-align: center; width: 100%; }
-.hometitle h2 { font-size: clamp(1.45rem, 6.4vw, 2.1rem); color: var(--cream); text-shadow: 2px 2px 0 var(--navy); line-height: 1.15; }
-.hometitle p { margin: 2px 0 0; color: var(--yellow); font-family: var(--font-script); font-style: italic; font-size: 1.05rem; }
-body.onhome .brand, body.onhome .accbtn { display: none; }
-body.onhome .hometitle { display: block; }
+.hometitle { text-align: center; margin: 26px 0 4px; }
+.hometitle h2 { font-size: clamp(1.8rem, 8vw, 2.6rem); color: var(--cream); text-shadow: 3px 3px 0 var(--navy); line-height: 1.1; }
+.hometitle p { margin: 6px 0 0; color: var(--yellow); font-family: var(--font-script); font-style: italic; font-size: 1.2rem; }
 /* home: search bar */
 .home { max-width: 760px; }
 .hsearch { display: flex; align-items: center; gap: 10px; margin: 16px 0 0; padding: 0 16px; height: 50px; border-radius: 14px; background: var(--cream); color: var(--navy); box-shadow: 0 3px 0 rgba(8,36,87,.5); }
@@ -599,6 +597,13 @@ body.client .tabbar { display: none; }
 .fasklock { background: rgba(255,134,200,.14); border: 1px solid var(--pink); border-radius: 14px; padding: 14px 16px; margin: 10px 0; text-align: center; }
 .fasklock p { margin: 0 0 12px; color: var(--cream); }
 .accplan { display: inline-block; padding: 3px 12px; border-radius: 999px; background: rgba(255,217,59,.16); border: 1px solid var(--yellow); color: var(--yellow); font-weight: 700; font-size: .85rem; }
+.plockbox { text-align: center; max-width: 620px; margin-inline: auto; }
+.plockbox h3 { font-size: 1.45rem; color: var(--cream); margin: 6px 0 8px; }
+.plockbox p { margin: 0 auto 16px; max-width: 46ch; color: var(--cream); }
+.plico { font-size: 2rem; }
+[data-section="questions"].plocked > :not(.intro):not(.qlock) { display: none !important; }
+[data-section="questions"]:not(.plocked) .qlock { display: none; }
+.smore { margin-top: 18px; }
 /* Premium pop-up */
 .deck.premium { position: relative; overflow-x: hidden; width: min(640px, 100%); grid-template-rows: auto 1fr; overflow-y: auto; padding: 0; background: linear-gradient(180deg, #123E8C 0%, var(--navy) 40%); border: 3px solid var(--cream); box-shadow: 0 0 0 4px var(--pink), 0 24px 60px rgba(3,20,54,.6); }
 .premium .x { position: absolute; top: 12px; right: 12px; z-index: 2; }
@@ -677,7 +682,6 @@ body.client .tabbar { display: none; }
         <h1 id="appName">Fairies Tell</h1>
       </a>
       <a class="accbtn" href="#account" id="accBtn"><span class="accico" aria-hidden="true">☺</span><span id="accBtnText">Sign in / Create account</span><span class="accshort" id="accBtnShort">Sign in</span></a>
-      <div class="hometitle"><h2>Welcome to Fairies Tell</h2><p>Tarot for fun &amp; guidance</p></div>
     </div>
   </header>
 
@@ -691,6 +695,7 @@ body.client .tabbar { display: none; }
   <!-- HOME -->
   <section data-section="home" hidden>
     <div class="home">
+      <div class="hometitle"><h2>Welcome to Fairies Tell</h2><p>Tarot for fun &amp; guidance</p></div>
       <div class="hsearch" role="search">
         <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
         <input type="search" id="hSearch" placeholder="Search cards, spreads or questions" aria-label="Search cards, spreads or questions" autocomplete="off" enterkeyhint="search">
@@ -753,15 +758,17 @@ body.client .tabbar { display: none; }
     </div>
     <p class="status" id="s-status"></p>
     <div class="sheet" id="s-report" aria-live="polite"></div>
+    <div class="smore" id="sMore" hidden></div>
   </section>
 
   <!-- QUESTIONS -->
   <section data-section="questions" hidden>
     <div class="intro">
       <h2>Ask the Cards</h2>
-      <p>Pick the questions your client asked, then tap each card to choose what was drawn.</p>
+      <p>Pick the questions, then tap each card to choose what was drawn.</p>
       <svg class="ornament" viewBox="0 0 140 12" aria-hidden="true"><path d="M0 6h56M84 6h56" stroke="currentColor" stroke-width=".8"/><path d="M70 0l3 6-3 6-3-6z" fill="currentColor"/><circle cx="60" cy="6" r="1.5" fill="currentColor"/><circle cx="80" cy="6" r="1.5" fill="currentColor"/></svg>
     </div>
+    <div class="qlock" id="qLock"></div>
     <div class="qlayout">
       <div class="pane">
         <h3>1 · Choose questions</h3>
@@ -866,10 +873,11 @@ body.client .tabbar { display: none; }
           <tr><th scope="row">Fairy Readings</th><td class="yes"><span aria-hidden="true">✓</span> 3 spreads</td><td class="yes p"><span aria-hidden="true">✓</span> All 9 spreads</td></tr>
           <tr><th scope="row">How often</th><td class="yes"><span aria-hidden="true">✓</span> Each free spread once a day</td><td class="yes p"><span aria-hidden="true">✓</span> As often as you like</td></tr>
           <tr><th scope="row">Ask the fairies your own questions</th><td class="no"><span aria-hidden="true">✕</span><span class="sr">Not included</span></td><td class="yes p"><span aria-hidden="true">✓</span> Unlimited questions</td></tr>
-          <tr><th scope="row">6 more spreads, like Love, Celtic Cross and Year Ahead</th><td class="no"><span aria-hidden="true">✕</span><span class="sr">Not included</span></td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
-          <tr><th scope="row">Reading history</th><td class="yes"><span aria-hidden="true">✓</span> Included</td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
-          <tr><th scope="row">In Person Reading tools</th><td class="yes"><span aria-hidden="true">✓</span> Included</td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
-          <tr><th scope="row">Readings on all your devices</th><td class="yes"><span aria-hidden="true">✓</span> Included</td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
+          <tr><th scope="row">6 more spreads, like Celtic Cross</th><td class="no"><span aria-hidden="true">✕</span><span class="sr">Not included</span></td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
+          <tr><th scope="row">In Person Reading</th><td class="yes"><span aria-hidden="true">✓</span> Included</td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
+          <tr><th scope="row">Questions tab</th><td class="no"><span aria-hidden="true">✕</span><span class="sr">Not included</span></td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
+          <tr><th scope="row">Reading history</th><td class="no"><span aria-hidden="true">✕</span><span class="sr">Not included</span></td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
+          <tr><th scope="row">Readings on all your devices</th><td class="no"><span aria-hidden="true">✕</span><span class="sr">Not included</span></td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
         </tbody>
       </table>
       <div class="plans" id="premPlans"></div>
@@ -1396,6 +1404,12 @@ function entryRow(e) {
 }
 let histFilter = "all";
 function renderHistory() {
+  if (!hasPremium()) {
+    $("#hFilter").innerHTML = ""; $("#hNote").hidden = true;
+    $("#hList").innerHTML = lockPanel("Reading history is a Premium feature", "Premium members can look back at every reading they have done, with the date and time, and open any of them again on all their devices.");
+    return;
+  }
+  $("#hNote").hidden = false;
   const h = hist();
   const kinds = KIND_ORDER().filter(k => h.some(e => e.k === k));
   if (histFilter !== "all" && !kinds.includes(histFilter)) histFilter = "all";
@@ -1408,6 +1422,7 @@ function renderHistory() {
   }).join("");
 }
 function renderHistoryItem(id) {
+  if (!hasPremium()) { $("#hItem").innerHTML = lockPanel("Reading history is a Premium feature", "Upgrade to Premium to open your past readings again."); return; }
   const e = hist().find(x => x.id === id);
   if (!e) { $("#hItem").innerHTML = `<div class="empty"><h2>Reading not found</h2><p>It may have been deleted.</p></div>`; return; }
   const d = e.d;
@@ -1444,7 +1459,7 @@ async function accInit() {
   ACC.ready = true; accRefresh();
 }
 function accRefresh() {
-  renderSpreadPicker();
+  renderSpreadPicker(); applyLocks();
   if (!$("#premium").hidden) renderPlans();
   if (!$("[data-section=account]").hidden) renderAccount();
   if (!$("[data-section=home]").hidden) renderHome();
@@ -1456,7 +1471,7 @@ function accRefresh() {
   $("#tabAcc").textContent = w && w.name ? w.name.split(" ")[0].slice(0, 10) : "Account";
   $("#hNote").innerHTML = ACC.user ? `Saved to your account (${esc(ACC.user.email)}) and on this device.` : `Saved on this device only. <a href="#account">Create a free account</a> to keep them on all your devices.`;
 }
-const accLine = () => ACC.user ? `Signed in as <strong>${esc(accName() || ACC.user.email)}</strong>. Your readings are saved to your account.` : `Optional: create a free account to keep your readings on all your devices.`;
+const accLine = () => ACC.user ? `Signed in as <strong>${esc(accName() || ACC.user.email)}</strong>.${hasPremium() ? " Your readings are saved to your account." : ""}` : `Optional: create a free account to keep your readings on all your devices.`;
 /* Who is signed in, remembered on the device so the app shows them straight away on every visit. */
 const accName = () => { const u = ACC.user; return u ? ((u.user_metadata && u.user_metadata.name) || "").trim() : ""; };
 const who = () => ACC.user ? { name: accName(), email: ACC.user.email } : (!ACC.ready ? store.get("ft.who", null) : null);
@@ -1475,7 +1490,8 @@ function renderAccount() {
     </form>${msg}`;
   else if (ACC.user) h = `<p>Hello, <strong>${esc(accName())}</strong>! You are signed in with <strong>${esc(ACC.user.email)}</strong>.</p>
     <p class="accplan">${hasPremium() ? "✦ Premium member" : "Free plan"}</p>
-    <p>You stay signed in on this device until you tap Sign out. Every reading you reveal is saved to your account, so sign in with the same email on your phone, tablet or computer and your reading history will be there.</p>
+    <p>You stay signed in on this device until you tap Sign out.</p>
+    <p>${hasPremium() ? "Every reading you reveal is saved to your account, so sign in with the same email on your phone, tablet or computer and your reading history will be there." : "🔒 Reading history and keeping your readings on all your devices are part of <strong>Premium</strong>."}</p>
     ${msg}
     <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><a class="reveal small" href="#history">See my readings</a>${hasPremium() ? "" : `<button class="gopremium small" type="button" data-premium>✦ Upgrade to Premium</button>`}<button class="secondary small" type="button" id="accRename">Change my name</button><button class="secondary small" type="button" id="accOut">Sign out</button></div>`;
   else if (ACC.sent) h = `<p>We emailed a sign-in code to <strong>${esc(ACC.sent)}</strong>.</p>
@@ -1534,12 +1550,12 @@ async function accOut() { if (ACC.sb) await ACC.sb.auth.signOut(); ACC.user = nu
 /* Upload one reading (or a deletion) to the signed-in account. */
 const rowOf = (e, del) => ({ user_id: ACC.user.id, id: e.id, ts: e.ts, k: e.k, d: e.d, deleted: !!del });
 function cloudPut(e, del) {
-  if (!ACC.sb || !ACC.user) return;
+  if (!ACC.sb || !ACC.user || !hasPremium()) return;
   ACC.sb.from("readings").upsert(rowOf(e, del)).then(({ error }) => { if (error) console.warn("Could not save reading to account", error.message); });
 }
 /* Merge the account's readings with this device's, both ways. */
 async function cloudSync() {
-  if (!ACC.sb || !ACC.user) return;
+  if (!ACC.sb || !ACC.user || !hasPremium()) return;
   const { data, error } = await ACC.sb.from("readings").select("id, ts, k, d, deleted").limit(1000);
   if (error) { ACC.msg = "Could not load your saved readings right now. They will sync next time."; accRefresh(); return; }
   const remote = new Map(data.map(r => [r.id, r]));
@@ -1570,8 +1586,9 @@ const HOME_TILES = [
 function renderHome() {
   const n = hist().length;
   $("#hTiles").innerHTML = HOME_TILES.map(([go, card, label]) => {
-    const extra = go === "#history" && n ? ` (${n})` : go === "#account" && ACC.user ? `: ${whoLabel(who())}` : "";
-    const inner = `<span class="htimg"><img src="/cards/${card}.webp" alt="" width="480" height="720" loading="lazy" decoding="async"></span><span class="htlabel">${esc(label + extra)}</span>`;
+    const lock = !hasPremium() && (go === "#history" || go === "#questions") ? "🔒 " : "";
+    const extra = go === "#history" && n && !lock ? ` (${n})` : go === "#account" && ACC.user ? `: ${whoLabel(who())}` : "";
+    const inner = `<span class="htimg"><img src="/cards/${card}.webp" alt="" width="480" height="720" loading="lazy" decoding="async"></span><span class="htlabel">${lock}${esc(label + extra)}</span>`;
     return go === "learn" ? `<button type="button" class="htile" data-learn>${inner}</button>` : `<a class="htile" href="${go}">${inner}</a>`;
   }).join("");
 }
@@ -1645,6 +1662,23 @@ function choosePlan(id) {
   u.searchParams.set("prefilled_email", ACC.user.email);
   u.searchParams.set("client_reference_id", ACC.user.id);
   location.href = u.toString();
+}
+/* A Premium lock panel, used wherever a Premium feature would be */
+const lockPanel = (title, text) => `<div class="sheet plockbox"><div class="plico" aria-hidden="true">🔒</div><h3>${esc(title)}</h3><p>${text}</p><button class="gopremium" type="button" data-premium>✦ Upgrade to Premium ✦</button></div>`;
+function applyLocks() {
+  const prem = hasPremium();
+  const qs = $('[data-section="questions"]');
+  qs.classList.toggle("plocked", !prem);
+  $("#qLock").innerHTML = prem ? "" : lockPanel("Questions is a Premium feature", "Pick from 20 common questions about love, money, work, health and more, or type your own, and draw a card to answer each one. Upgrade to Premium to ask the cards anything.");
+  renderSpreadMore();
+}
+/* Under an In Person reading: ask the cards more questions (Premium) */
+function renderSpreadMore() {
+  const box = $("#sMore"); if (!box) return;
+  box.hidden = !$("#s-report").innerHTML.trim();
+  box.innerHTML = hasPremium()
+    ? `<div class="sheet plockbox"><h3>Ask the cards more questions</h3><p>Love, money, work, health or anything on their heart. Draw a card for each question.</p><a class="reveal" href="#questions">✦ Ask more questions ✦</a></div>`
+    : lockPanel("Ask the cards more questions", "Asking the cards about love, money, work, health or anything on their heart is part of <strong>Fairies Tell Premium</strong>.");
 }
 /* Free spreads: once a day each */
 const usedToday = id => !hasPremium() && store.get("ft.daily", {})[id] === today();
@@ -1847,6 +1881,7 @@ function revealSpread() {
   const d = spreadData();
   state.hid = histPut(state.hid, "s:" + sp.id, d); save();
   $("#s-report").innerHTML = spreadReport(d) + shareBlock(d);
+  renderSpreadMore();
   $("#s-report").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 function revealQuestions() {
@@ -1862,7 +1897,7 @@ function revealQuestions() {
 
 /* ---------- Session ---------- */
 function syncSession() { $("#client").value = state.client; $("#date").value = state.date; }
-function renderAll() { syncSession(); renderTable(); renderQuestions(); $("#s-report").innerHTML = ""; $("#q-report").innerHTML = ""; $("#s-status").textContent = ""; $("#q-status").textContent = ""; }
+function renderAll() { syncSession(); renderTable(); renderQuestions(); $("#s-report").innerHTML = ""; $("#q-report").innerHTML = ""; $("#s-status").textContent = ""; $("#q-status").textContent = ""; renderSpreadMore(); }
 function loadExample() {
   const f = n => CARDS.findIndex(c => c.name === n);
   state = blank("ppf");
@@ -1885,9 +1920,9 @@ function show(hash) {
   if (view === "home") renderHome();
   if (view === "account") renderAccount();
   document.querySelectorAll("[data-section]").forEach(s => s.hidden = s.dataset.section !== sec);
-  document.body.classList.toggle("onhome", sec === "home");
   document.querySelectorAll(".tabbar a").forEach(a => { if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-  $("#session").hidden = !(sec === "spread" || sec === "questions");
+  $("#session").hidden = sec !== "spread";
+  applyLocks();
   fairyShow(view === "fairy");
   if (curView !== null && curView !== sec + "/" + (arg || "")) scrollTo(0, 0);
   curView = sec + "/" + (arg || "");

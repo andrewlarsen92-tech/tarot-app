@@ -68,14 +68,14 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .ornament { display: block; margin: 10px auto 0; width: 140px; height: 12px; color: var(--gold); opacity: .8; }
 
 /* ---------- Cards ---------- */
-.tcard { --w: 112px; width: var(--w); max-width: 100%; aspect-ratio: 7 / 12; border-radius: 10px; position: relative; overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; padding: 12px 6px; text-align: center; color: var(--ink);
+.tcard { --w: 112px; width: var(--w); max-width: 100%; aspect-ratio: 2 / 3; border-radius: 10px; position: relative; overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; padding: 12px 6px; text-align: center; color: var(--ink);
   background: radial-gradient(circle at 50% 40%, #2B2257 0%, #1A1438 70%); border: 1px solid var(--gold-deep); box-shadow: inset 0 0 0 4px #1A1438, inset 0 0 0 5px var(--gold-deep), 0 8px 24px rgba(0,0,0,.45); }
 .tcard.reversed { transform: rotate(180deg); }
 .tcard .num { font-family: var(--font-display); font-size: .78rem; color: var(--gold); letter-spacing: .1em; }
 .tcard .sym { font-size: 2.2rem; color: var(--gold); line-height: 1; text-shadow: 0 0 14px var(--gold-glow); }
 .tcard .nm { font-family: var(--font-display); font-size: .66rem; line-height: 1.25; letter-spacing: .04em; }
-.tcard.art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
-.cardback { width: var(--w, 112px); aspect-ratio: 7 / 12; border-radius: 10px; border: 1px solid var(--gold-deep); position: relative; overflow: hidden;
+.tcard.art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; border-radius: inherit; }
+.cardback { width: var(--w, 112px); aspect-ratio: 2 / 3; border-radius: 10px; border: 1px solid var(--gold-deep); position: relative; overflow: hidden;
   background:
     radial-gradient(circle at 50% 50%, transparent 0 22%, rgba(230,199,126,.0) 22%),
     repeating-conic-gradient(from 0deg at 50% 50%, rgba(230,199,126,.10) 0 6deg, transparent 6deg 18deg),
@@ -89,7 +89,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .slot .pos { font-family: var(--font-display); color: var(--gold); letter-spacing: .18em; font-size: .85rem; text-transform: uppercase; }
 .slot .pos small { display: block; font-family: var(--font-script); font-style: italic; text-transform: none; letter-spacing: 0; color: var(--muted); font-size: 1rem; }
 .cardbtn { --w: clamp(92px, 24vw, 150px); background: none; border: none; padding: 0; cursor: pointer; perspective: 900px; border-radius: 12px; }
-.cardbtn .flip { display: block; width: var(--w); aspect-ratio: 7 / 12; position: relative; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.2,.8,.2,1); }
+.cardbtn .flip { display: block; width: var(--w); aspect-ratio: 2 / 3; position: relative; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.2,.8,.2,1); }
 .cardbtn.filled .flip { transform: rotateY(180deg); }
 .cardbtn .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: grid; place-items: center; }
 .cardbtn .face.front { transform: rotateY(180deg); }

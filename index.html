@@ -516,6 +516,38 @@ a.reveal, a.secondary { display: inline-block; text-decoration: none; }
 #fRead > *, .fslots { scroll-margin-top: 210px; }
 @media (min-width: 641px) { #fRead > *, .fslots { scroll-margin-top: 140px; } }
 #fChoose .splist { margin-top: 18px; }
+/* welcome screen */
+.welcome { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); background: radial-gradient(90% 60% at 50% 30%, #3D9BF7 0%, rgba(61,155,247,0) 70%), var(--royal); overflow-y: auto; }
+.welcome[hidden] { display: none; }
+.wcard { width: min(720px, 100%); display: grid; gap: 18px; justify-items: center; animation: rise .5s ease-out both; }
+.wcard img { width: 100%; height: auto; border-radius: 22px; background: #fff; border: 3px solid var(--cream); box-shadow: 0 0 0 6px var(--pink), 0 20px 50px rgba(3,20,54,.5); }
+.wbtns { display: grid; gap: 12px; width: min(380px, 100%); justify-items: stretch; text-align: center; }
+.wbtns .reveal { width: 100%; font-size: 1rem; }
+.wsign { border: none; cursor: pointer; padding: 14px 24px; border-radius: 999px; background: var(--pink); color: var(--navy); font-weight: 700; font-size: 1.05rem; box-shadow: 0 3px 0 #C2569A; }
+.wsign:hover { background: #FF9BD3; }
+.wwho { margin: 0; color: var(--cream); }
+/* floating fairies */
+.ffloat { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+.ff { position: absolute; left: 0; top: 0; width: 58px; margin: -36px 0 0 -29px; will-change: transform; }
+.ff img { display: block; width: 100%; height: auto; filter: drop-shadow(0 4px 8px rgba(3,20,54,.35)); animation: ffbob 3.2s ease-in-out infinite; animation-delay: inherit; }
+.ff.left img { transform: scaleX(-1); animation-name: ffbobl; }
+@keyframes ffbob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-10px) rotate(3deg); } }
+@keyframes ffbobl { 0%, 100% { transform: scaleX(-1) translateY(0) rotate(-3deg); } 50% { transform: scaleX(-1) translateY(-10px) rotate(3deg); } }
+@media (min-width: 700px) { .ff { width: 92px; margin: -56px 0 0 -46px; } }
+@media (prefers-reduced-motion: reduce) { .ff img { animation: none; } }
+body.client .ffloat { display: none; }
+/* premium lock */
+.spcard.locked { opacity: .78; }
+.spcard.locked .sdiag rect { stroke: var(--muted); }
+.ptag, .ftag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: .74rem; vertical-align: 1px; }
+.ptag { background: var(--pink); color: var(--navy); }
+.ftag { background: rgba(255,217,59,.18); color: var(--yellow); border: 1px solid rgba(255,217,59,.5); }
+.sphead { margin: 14px 0 0; text-align: center; color: var(--cream); }
+@media (min-width: 760px) { .sphead { grid-column: 1 / -1; } }
+.sphead h3 { font-size: 1.35rem; text-shadow: 2px 2px 0 var(--navy); }
+.sphead p { margin: 4px auto 0; max-width: 46ch; }
+.plock { background: rgba(255,134,200,.16); border: 1px solid var(--pink); border-radius: 12px; padding: 10px 12px; margin: 4px 0 12px !important; }
+#spStart:disabled { opacity: .6; cursor: not-allowed; }
 /* the reader's table for any size of spread */
 .table { grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); row-gap: 26px; }
 .table.solo { max-width: 220px; }
@@ -550,6 +582,13 @@ a.reveal, a.secondary { display: inline-block; text-decoration: none; }
 </style>
 
 <canvas id="stars" aria-hidden="true"></canvas>
+<div class="ffloat noprint" id="fFloat" aria-hidden="true"></div>
+<div class="welcome noprint" id="welcome" role="dialog" aria-modal="true" aria-label="Welcome to Fairies Tell" hidden>
+  <div class="wcard">
+    <img src="/icons/welcome.webp" alt="Welcome to Fairies Tell. Tarot for fun and guidance." width="1400" height="700">
+    <div class="wbtns" id="wBtns"></div>
+  </div>
+</div>
 <div class="printfoot">© FairiesTell.com</div>
 <div class="wrap">
   <header class="topbar">
@@ -1287,7 +1326,43 @@ async function accInit() {
   } catch (e) { ACC.off = true; }
   ACC.ready = true; accRefresh();
 }
+/* ---------- Welcome screen, shown every time the app is opened ---------- */
+function renderWelcome() {
+  $("#wBtns").innerHTML = ACC.user
+    ? `<p class="wwho">Welcome back, <strong>${esc(ACC.user.email)}</strong></p><button class="reveal" type="button" data-wgo>✦ Continue ✦</button>`
+    : `<button class="wsign" type="button" data-wsign>Sign in / Create account</button><button class="reveal" type="button" data-wgo>Continue as guest</button>`;
+}
+function openWelcome() { renderWelcome(); $("#welcome").hidden = false; document.body.style.overflow = "hidden"; }
+function closeWelcome() { $("#welcome").hidden = true; document.body.style.overflow = ""; }
+/* ---------- Andrew's fairies floating around the app ---------- */
+const FAIRY_ART = [1, 2, 3, 4, 5, 6].map(n => `/fairies/fairy-${n}.webp`);
+function floatFairies() {
+  const host = $("#fFloat");
+  const count = innerWidth < 700 ? 3 : 5;
+  const picks = FAIRY_ART.slice().sort(() => Math.random() - .5).slice(0, count);
+  host.innerHTML = picks.map(src => `<span class="ff"><img src="${src}" alt="" decoding="async"></span>`).join("");
+  /* Each fairy keeps to its own band of the screen and drifts between the left and right edges, so they never bunch up. */
+  const spots = (n, left) => { const W = innerWidth, H = innerHeight, band = (H * .78) / count;
+    return [left ? 34 + Math.random() * W * .14 : W - 34 - Math.random() * W * .14, H * .2 + band * n + Math.random() * band * .8]; };
+  [...host.children].forEach((el, n) => {
+    let left = n % 2 === 0, [x, y] = spots(n, left);
+    el.style.transform = `translate(${x}px, ${y}px)`;
+    el.style.animationDelay = (-n * 1.3) + "s";
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const fly = () => {
+      if (Math.random() < .35) left = !left;
+      const [nx, ny] = spots(n, left), dur = 7 + Math.random() * 6;
+      el.classList.toggle("left", nx < x);
+      el.style.transition = `transform ${dur}s ease-in-out`;
+      el.style.transform = `translate(${nx}px, ${ny}px)`;
+      x = nx; y = ny;
+      el._t = setTimeout(fly, dur * 1000 + Math.random() * 1500);
+    };
+    el._t = setTimeout(fly, 400 + n * 900);
+  });
+}
 function accRefresh() {
+  if (!$("#welcome").hidden) renderWelcome();
   if (!$("[data-section=account]").hidden) renderAccount();
   if (!$("[data-section=home]").hidden) renderHome();
   if (!$("[data-section=history]").hidden) renderHistory();
@@ -1367,11 +1442,21 @@ function renderHome() {
 /* =========================================================
    SPREAD PICKER + SUMMARY BEFORE STARTING
    ========================================================= */
-function renderSpreadPicker() {
-  $("#fList").innerHTML = SPREADS.map(sp => `<button type="button" class="spcard" data-spinfo="${sp.id}">
+/* Free readers get these spreads. The rest are for Premium members (membership coming soon). */
+const FREE_SPREADS = ["one", "ppf", "mbs"];
+const hasPremium = () => false; // switch on per account once paid memberships exist
+const isLocked = id => !FREE_SPREADS.includes(id) && !hasPremium();
+function spCard(sp) {
+  const locked = isLocked(sp.id);
+  return `<button type="button" class="spcard${locked ? " locked" : ""}" data-spinfo="${sp.id}">
     ${spreadDiagram(sp, "mini")}
-    <span class="sptext"><span class="spname">${esc(sp.name)}</span><span class="spn">${sp.pos.length} card${sp.pos.length > 1 ? "s" : ""}</span><span class="spshort">${esc(sp.short)}</span></span>
-    <span class="hgo" aria-hidden="true">›</span></button>`).join("");
+    <span class="sptext"><span class="spname">${esc(sp.name)}</span><span class="spn">${sp.pos.length} card${sp.pos.length > 1 ? "s" : ""}${locked ? ` <span class="ptag">🔒 Premium</span>` : ` <span class="ftag">Free</span>`}</span><span class="spshort">${esc(sp.short)}</span></span>
+    <span class="hgo" aria-hidden="true">${locked ? "🔒" : "›"}</span></button>`;
+}
+function renderSpreadPicker() {
+  const free = SPREADS.filter(sp => !isLocked(sp.id)), locked = SPREADS.filter(sp => isLocked(sp.id));
+  $("#fList").innerHTML = free.map(spCard).join("") +
+    (locked.length ? `<div class="sphead"><h3>🔒 Premium spreads</h3><p>Premium membership is coming soon and will unlock all ${SPREADS.length} spreads. Tap any of them to see what it is for.</p></div>` + locked.map(spCard).join("") : "");
 }
 /* How a spread works in the Fairy Reading (the fairies do the shuffling and laying out). */
 function fairyHow(sp) {
@@ -1395,7 +1480,10 @@ function openSpreadInfo(id) {
     <h4>What each card means</h4><ol class="sppos">${sp.pos.map((p, k) => { const q = posOf(sp, k, state.date); return `<li><strong>${esc(q[0])}</strong>${sp.id === "year" ? "" : `: ${esc(q[2].replace(/^This card (shows|lies across the first\. It shows) /, "").replace(/^./, c => c.toUpperCase()))}`}</li>`; }).join("")}</ol>
     ${sp.id === "year" ? `<p class="hint">Each card shows the main theme of its month, starting from the month of the reading.</p>` : ""}`;
   $("#spStart").dataset.sp = sp.id;
-  $("#spStart").textContent = "✦ Start this reading ✦";
+  const locked = isLocked(sp.id);
+  $("#spStart").textContent = locked ? "🔒 Premium spread" : "✦ Start this reading ✦";
+  $("#spStart").disabled = locked;
+  if (locked) $("#spInfoBody").insertAdjacentHTML("afterbegin", `<p class="plock">🔒 This spread is part of <strong>Fairies Tell Premium</strong>, coming soon. For now you can use the free spreads: ${FREE_SPREADS.map(id => `<strong>${esc(spreadById(id).name)}</strong>`).join(" · ")}.</p>`);
   $("#spInfo").hidden = false; document.body.style.overflow = "hidden";
   $("#spInfo .spinfo-body").scrollTop = 0;
   setTimeout(() => $("#spInfoClose").focus(), 30);
@@ -2147,6 +2235,7 @@ function fairyChoose() {
   renderSpreadPicker();
 }
 function fairyBegin(id) {
+  if (isLocked(spreadById(id).id)) { openSpreadInfo(id); return; }
   F.sp = spreadById(id).id;
   $("#fChoose").hidden = true; $("#fPlay").hidden = false;
   $("#fTitle").textContent = F.sp === "ppf" ? "A Reading by the Fairies" : spreadById(F.sp).name;
@@ -2466,6 +2555,15 @@ function start() {
     if (e.target.closest("#accAgain")) { ACC.sent = ""; ACC.msg = ""; renderAccount(); }
   });
   accInit();
+  // Welcome screen and floating fairies
+  $("#wBtns").addEventListener("click", e => {
+    if (e.target.closest("[data-wsign]")) { closeWelcome(); location.hash = "#account"; }
+    if (e.target.closest("[data-wgo]")) closeWelcome();
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#welcome").hidden) closeWelcome(); });
+  if (!document.body.classList.contains("client") && !/access_token|type=magiclink/.test(location.hash)) openWelcome();
+  floatFairies();
+  let rsz = 0; addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { [...$("#fFloat").children].forEach(el => clearTimeout(el._t)); floatFairies(); }, 400); });
   // Home, history and spread picker
   $("#hFilter").addEventListener("click", e => { const b = e.target.closest("[data-hk]"); if (!b) return; histFilter = b.dataset.hk; renderHistory(); });
   $("#hItem").addEventListener("click", e => {

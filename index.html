@@ -589,7 +589,51 @@ body.client .tabbar { display: none; }
 .sphead h3 { font-size: 1.35rem; text-shadow: 2px 2px 0 var(--navy); }
 .sphead p { margin: 4px auto 0; max-width: 46ch; }
 .plock { background: rgba(255,134,200,.16); border: 1px solid var(--pink); border-radius: 12px; padding: 10px 12px; margin: 4px 0 12px !important; }
-#spStart:disabled { opacity: .6; cursor: not-allowed; }
+.utag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: .74rem; vertical-align: 1px; background: rgba(207,228,255,.16); color: var(--muted); border: 1px solid rgba(207,228,255,.4); }
+.gopremium { border: none; cursor: pointer; padding: 12px 22px; border-radius: 999px; font-weight: 800; font-size: 1rem; color: var(--navy); background: linear-gradient(100deg, var(--pink), var(--yellow)); box-shadow: 0 3px 0 #C2569A; }
+.gopremium:hover { filter: brightness(1.06); }
+.gopremium.small { padding: 8px 16px; font-size: .9rem; }
+.sphead .gopremium { margin-top: 12px; }
+.freenote { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 14px; margin: 14px auto 0; color: var(--cream); text-align: center; }
+.pmember { color: var(--yellow); font-weight: 700; }
+.fasklock { background: rgba(255,134,200,.14); border: 1px solid var(--pink); border-radius: 14px; padding: 14px 16px; margin: 10px 0; text-align: center; }
+.fasklock p { margin: 0 0 12px; color: var(--cream); }
+.accplan { display: inline-block; padding: 3px 12px; border-radius: 999px; background: rgba(255,217,59,.16); border: 1px solid var(--yellow); color: var(--yellow); font-weight: 700; font-size: .85rem; }
+/* Premium pop-up */
+.deck.premium { position: relative; overflow-x: hidden; width: min(640px, 100%); grid-template-rows: auto 1fr; overflow-y: auto; padding: 0; background: linear-gradient(180deg, #123E8C 0%, var(--navy) 40%); border: 3px solid var(--cream); box-shadow: 0 0 0 4px var(--pink), 0 24px 60px rgba(3,20,54,.6); }
+.premium .x { position: absolute; top: 12px; right: 12px; z-index: 2; }
+.premhead { text-align: center; padding: 28px 22px 10px; background: radial-gradient(120% 90% at 50% 0%, rgba(255,134,200,.35), rgba(255,134,200,0) 70%); }
+.premhead img { width: 72px; height: 72px; border-radius: 50%; box-shadow: 0 0 0 3px var(--cream), 0 0 0 6px var(--pink), 0 8px 24px rgba(3,20,54,.5); }
+.premhead .eyebrow { margin-top: 12px; }
+.premhead h3 { font-size: clamp(2.2rem, 10vw, 3rem); color: var(--yellow); text-shadow: 3px 3px 0 #C2569A; line-height: 1.05; }
+.premhead p { margin: 8px auto 0; max-width: 34ch; color: var(--cream); font-family: var(--font-script); font-style: italic; font-size: 1.1rem; }
+.prembody { padding: 8px clamp(14px, 4vw, 26px) 24px; }
+.premtable { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; margin-top: 10px; font-size: .9rem; }
+.premtable th, .premtable td { padding: 10px 8px; border-bottom: 1px solid rgba(251,233,207,.14); vertical-align: middle; text-align: left; }
+.premtable thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); border-bottom: 1px solid var(--line); }
+.premtable thead th.p { color: var(--navy); background: var(--yellow); border-radius: 10px 10px 0 0; text-align: center; }
+.premtable tbody th { font-weight: 600; color: var(--cream); width: 40%; }
+.premtable td { width: 30%; color: var(--muted); }
+.premtable td.p { background: rgba(255,217,59,.1); color: var(--cream); font-weight: 700; }
+.premtable td.yes span { color: #8FE3B0; font-weight: 800; }
+.premtable td.p span { color: var(--yellow); }
+.premtable td.no { color: rgba(207,228,255,.5); text-align: center; }
+.premtable tbody tr:last-child td.p { border-radius: 0 0 10px 10px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.plans { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 22px; }
+.plan { position: relative; display: grid; gap: 6px; justify-items: center; text-align: center; padding: 18px 12px 14px; border-radius: 16px; background: rgba(8,36,87,.7); border: 2px solid var(--line); }
+.plan.best { border-color: var(--yellow); background: rgba(255,217,59,.08); box-shadow: 0 0 0 3px rgba(255,217,59,.18); }
+.plan h4 { margin: 0; font-family: var(--font-head); font-weight: 400; font-size: 1.4rem; color: var(--cream); }
+.pbadge { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 2px 12px; border-radius: 999px; background: var(--pink); color: var(--navy); font-weight: 800; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; }
+.pprice strong { font-size: 1.5rem; color: var(--yellow); }
+.pprice strong.soon { font-size: .9rem; color: var(--muted); white-space: normal; }
+.pprice { white-space: nowrap; }
+.pprice span { color: var(--muted); font-size: .85rem; }
+.pnote { margin: 0; font-size: .82rem; color: var(--muted); }
+.plan .reveal { margin-top: 6px; width: 100%; padding-inline: 8px; font-size: .9rem; white-space: nowrap; }
+.plan .reveal:disabled { opacity: .55; cursor: not-allowed; }
+.premnote { margin: 16px 0 0; text-align: center; color: var(--cream); font-size: .92rem; }
+.premnote a { color: var(--yellow); }
 /* the reader's table for any size of spread */
 .table { grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); row-gap: 26px; }
 .table.solo { max-width: 220px; }
@@ -659,7 +703,7 @@ body.client .tabbar { display: none; }
           <span class="hbsub">Shuffle, cut and pick your own cards from the deck.</span>
         </span>
         <span class="hbfan" aria-hidden="true"><img src="/cards/the-moon.webp" alt="" width="480" height="720"><img src="/cards/the-star.webp" alt="" width="480" height="720"><img src="/cards/the-sun.webp" alt="" width="480" height="720"></span>
-        <span class="hbstrip"><span>✦ Start reading</span><span>3 free spreads ✦</span></span>
+        <span class="hbstrip"><span>✦ Start reading</span><span>Free every day ✦</span></span>
       </a>
       <div class="htiles" id="hTiles"></div>
       <div class="sheet hlearn" id="hLearn">
@@ -749,6 +793,7 @@ body.client .tabbar { display: none; }
           <h2>A Reading by the Fairies</h2>
           <p>Choose a spread. Tap one to see what it means and what it is for, then the fairies shuffle the deck for you.</p>
         </div>
+        <div class="freenote" id="fFreeNote"></div>
         <div class="splist" id="fList"></div>
       </div>
       <div id="fPlay" hidden>
@@ -774,6 +819,10 @@ body.client .tabbar { display: none; }
       <div class="fqlist" id="fQList"></div>
       <div class="fask" id="fAsk" hidden>
         <h3>Ask the fairies a question</h3>
+        <div class="fasklock" id="fAskLock" hidden>
+          <p>🔒 Asking the fairies about love, money, work or anything on your heart is part of <strong>Fairies Tell Premium</strong>. The fairies pick a card from the same deck and answer your question.</p>
+          <button class="gopremium" type="button" data-premium>✦ Upgrade to Premium ✦</button>
+        </div>
         <form id="fAskForm">
           <input type="text" id="fAskText" placeholder="Type your question" aria-label="Your question" autocomplete="off" maxlength="160">
           <button class="reveal small" type="submit">Ask</button>
@@ -799,6 +848,33 @@ body.client .tabbar { display: none; }
   <div class="deck spinfo" role="dialog" aria-modal="true" aria-labelledby="cardInfoTitle">
     <div class="deck-head"><h3>About this card</h3><button class="x" type="button" id="cardInfoClose" aria-label="Close">✕</button></div>
     <div class="spinfo-body" id="cardInfoBody"></div>
+  </div>
+</div>
+<div class="overlay" id="premium" hidden>
+  <div class="deck premium" role="dialog" aria-modal="true" aria-labelledby="premTitle">
+    <button class="x" type="button" id="premClose" aria-label="Close">✕</button>
+    <div class="premhead">
+      <img src="/icons/logo-192.png" alt="" width="72" height="72">
+      <div class="eyebrow">Fairies Tell</div>
+      <h3 id="premTitle">Premium</h3>
+      <p>Every spread, as often as you like, and the fairies answer all your questions.</p>
+    </div>
+    <div class="prembody">
+      <table class="premtable">
+        <thead><tr><th scope="col"><span class="sr">What you get</span></th><th scope="col">Free</th><th scope="col" class="p">✦ Premium</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Fairy Readings</th><td class="yes"><span aria-hidden="true">✓</span> 3 spreads</td><td class="yes p"><span aria-hidden="true">✓</span> All 9 spreads</td></tr>
+          <tr><th scope="row">How often</th><td class="yes"><span aria-hidden="true">✓</span> Each free spread once a day</td><td class="yes p"><span aria-hidden="true">✓</span> As often as you like</td></tr>
+          <tr><th scope="row">Ask the fairies your own questions</th><td class="no"><span aria-hidden="true">✕</span><span class="sr">Not included</span></td><td class="yes p"><span aria-hidden="true">✓</span> Unlimited questions</td></tr>
+          <tr><th scope="row">6 more spreads, like Love, Celtic Cross and Year Ahead</th><td class="no"><span aria-hidden="true">✕</span><span class="sr">Not included</span></td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
+          <tr><th scope="row">Reading history</th><td class="yes"><span aria-hidden="true">✓</span> Included</td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
+          <tr><th scope="row">In Person Reading tools</th><td class="yes"><span aria-hidden="true">✓</span> Included</td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
+          <tr><th scope="row">Readings on all your devices</th><td class="yes"><span aria-hidden="true">✓</span> Included</td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
+        </tbody>
+      </table>
+      <div class="plans" id="premPlans"></div>
+      <p class="premnote" id="premNote"></p>
+    </div>
   </div>
 </div>
 <div class="overlay" id="spInfo" hidden>
@@ -1368,6 +1444,8 @@ async function accInit() {
   ACC.ready = true; accRefresh();
 }
 function accRefresh() {
+  renderSpreadPicker();
+  if (!$("#premium").hidden) renderPlans();
   if (!$("[data-section=account]").hidden) renderAccount();
   if (!$("[data-section=home]").hidden) renderHome();
   if (!$("[data-section=history]").hidden) renderHistory();
@@ -1396,9 +1474,10 @@ function renderAccount() {
       <button class="reveal small" type="submit"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Saving…" : "Save my name"}</button>
     </form>${msg}`;
   else if (ACC.user) h = `<p>Hello, <strong>${esc(accName())}</strong>! You are signed in with <strong>${esc(ACC.user.email)}</strong>.</p>
+    <p class="accplan">${hasPremium() ? "✦ Premium member" : "Free plan"}</p>
     <p>You stay signed in on this device until you tap Sign out. Every reading you reveal is saved to your account, so sign in with the same email on your phone, tablet or computer and your reading history will be there.</p>
     ${msg}
-    <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><a class="reveal small" href="#history">See my readings</a><button class="secondary small" type="button" id="accRename">Change my name</button><button class="secondary small" type="button" id="accOut">Sign out</button></div>`;
+    <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><a class="reveal small" href="#history">See my readings</a>${hasPremium() ? "" : `<button class="gopremium small" type="button" data-premium>✦ Upgrade to Premium</button>`}<button class="secondary small" type="button" id="accRename">Change my name</button><button class="secondary small" type="button" id="accOut">Sign out</button></div>`;
   else if (ACC.sent) h = `<p>We emailed a sign-in code to <strong>${esc(ACC.sent)}</strong>.</p>
     <form class="accform" id="accCodeForm">
       <label for="accCode">Type the code from the email</label>
@@ -1523,21 +1602,67 @@ function closeCardInfo() { $("#cardInfo").hidden = true; document.body.style.ove
 /* =========================================================
    SPREAD PICKER + SUMMARY BEFORE STARTING
    ========================================================= */
-/* Free readers get these spreads. The rest are for Premium members (membership coming soon). */
+/* ---------- Premium membership ----------
+   When Stripe is set up, fill in each plan's price and its Stripe Payment Link (checkout).
+   Example: price: "$4.99", checkout: "https://buy.stripe.com/..."
+   Until a checkout link is added, the plan shows "Coming soon" and cannot be bought. */
+const PREMIUM_PLANS = [
+  { id: "monthly", name: "Monthly", per: "/ month", price: "", checkout: "", note: "Cancel any time" },
+  { id: "yearly", name: "Yearly", per: "/ year", price: "", checkout: "", note: "Best value", best: true }
+];
+/* Free readers get these spreads, each once a day. Premium unlocks everything. */
 const FREE_SPREADS = ["one", "ppf", "mbs"];
-const hasPremium = () => false; // switch on per account once paid memberships exist
+/* Premium is switched on per account by the payment system (Stripe webhook sets app_metadata.premium = true in Supabase).
+   app_metadata can only be changed by the server, so people cannot give themselves Premium. */
+const hasPremium = () => !!(ACC.user && ACC.user.app_metadata && ACC.user.app_metadata.premium);
 const isLocked = id => !FREE_SPREADS.includes(id) && !hasPremium();
+/* The Premium pop-up: what free readers have now, and everything Premium adds */
+let premFocus = null;
+function renderPlans() {
+  $("#premPlans").innerHTML = hasPremium() ? `<p class="pmember">✦ You are a Premium member. Thank you! ✦</p>` : PREMIUM_PLANS.map(pl => `<div class="plan${pl.best ? " best" : ""}">
+      ${pl.best ? `<span class="pbadge">${esc(pl.note)}</span>` : ""}
+      <h4>${esc(pl.name)}</h4>
+      <div class="pprice">${pl.price ? `<strong>${esc(pl.price)}</strong> <span>${esc(pl.per)}</span>` : `<strong class="soon">Price coming soon</strong>`}</div>
+      ${pl.best ? "" : `<p class="pnote">${esc(pl.note)}</p>`}
+      <button class="reveal small" type="button" data-plan="${pl.id}"${pl.checkout ? "" : " disabled"}>${pl.checkout ? "Choose " + esc(pl.name) : "Coming soon"}</button>
+    </div>`).join("");
+  const ready = PREMIUM_PLANS.some(pl => pl.checkout);
+  $("#premNote").innerHTML = hasPremium() ? "" : !ready ? "Payments are being set up. Premium will be ready very soon."
+    : ACC.user ? `Premium will be added to your account, <strong>${esc(accName() || ACC.user.email)}</strong>.` : `You will need a free account first, so Premium stays with you on every device. <a href="#account" data-premclose>Create one or sign in</a>.`;
+}
+function openPremium() {
+  premFocus = document.activeElement; renderPlans();
+  $("#premium").hidden = false; document.body.style.overflow = "hidden";
+  $("#premium .deck").scrollTop = 0;
+  setTimeout(() => $("#premClose").focus(), 30);
+}
+function closePremium() { $("#premium").hidden = true; document.body.style.overflow = ""; if (premFocus && document.contains(premFocus)) premFocus.focus(); }
+function choosePlan(id) {
+  const pl = PREMIUM_PLANS.find(x => x.id === id); if (!pl || !pl.checkout) return;
+  if (!ACC.user) { closePremium(); location.hash = "#account"; return; }
+  /* Stripe Payment Links accept the email and the Supabase user id, so the webhook knows whose account to upgrade. */
+  const u = new URL(pl.checkout);
+  u.searchParams.set("prefilled_email", ACC.user.email);
+  u.searchParams.set("client_reference_id", ACC.user.id);
+  location.href = u.toString();
+}
+/* Free spreads: once a day each */
+const usedToday = id => !hasPremium() && store.get("ft.daily", {})[id] === today();
+function markUsed(id) { if (hasPremium()) return; const d = store.get("ft.daily", {}); d[id] = today(); store.set("ft.daily", d); }
 function spCard(sp) {
-  const locked = isLocked(sp.id);
-  return `<button type="button" class="spcard${locked ? " locked" : ""}" data-spinfo="${sp.id}">
+  const locked = isLocked(sp.id), used = !locked && usedToday(sp.id);
+  const tag = locked ? ` <span class="ptag">🔒 Premium</span>` : used ? ` <span class="utag">Used today</span>` : hasPremium() ? "" : ` <span class="ftag">Free today</span>`;
+  return `<button type="button" class="spcard${locked || used ? " locked" : ""}" data-spinfo="${sp.id}">
     ${spreadDiagram(sp, "mini")}
-    <span class="sptext"><span class="spname">${esc(sp.name)}</span><span class="spn">${sp.pos.length} card${sp.pos.length > 1 ? "s" : ""}${locked ? ` <span class="ptag">🔒 Premium</span>` : ` <span class="ftag">Free</span>`}</span><span class="spshort">${esc(sp.short)}</span></span>
+    <span class="sptext"><span class="spname">${esc(sp.name)}</span><span class="spn">${sp.pos.length} card${sp.pos.length > 1 ? "s" : ""}${tag}</span><span class="spshort">${esc(sp.short)}</span></span>
     <span class="hgo" aria-hidden="true">${locked ? "🔒" : "›"}</span></button>`;
 }
 function renderSpreadPicker() {
   const free = SPREADS.filter(sp => !isLocked(sp.id)), locked = SPREADS.filter(sp => isLocked(sp.id));
   $("#fList").innerHTML = free.map(spCard).join("") +
-    (locked.length ? `<div class="sphead"><h3>🔒 Premium spreads</h3><p>Premium membership is coming soon and will unlock all ${SPREADS.length} spreads. Tap any of them to see what it is for.</p></div>` + locked.map(spCard).join("") : "");
+    (locked.length ? `<div class="sphead"><h3>🔒 Premium spreads</h3><p>Premium unlocks all ${SPREADS.length} spreads, as often as you like. Tap any of them to see what it is for.</p><button class="gopremium" type="button" data-premium>✦ Upgrade to Premium ✦</button></div>` + locked.map(spCard).join("") : "");
+  $("#fFreeNote").innerHTML = hasPremium() ? `<span class="pmember">✦ Premium member: every spread, as often as you like ✦</span>`
+    : `<span>Free: ${FREE_SPREADS.length} spreads, once a day each.</span><button class="gopremium small" type="button" data-premium>✦ Upgrade to Premium</button>`;
 }
 /* How a spread works in the Fairy Reading (the fairies do the shuffling and laying out). */
 function fairyHow(sp) {
@@ -1561,10 +1686,12 @@ function openSpreadInfo(id) {
     <h4>What each card means</h4><ol class="sppos">${sp.pos.map((p, k) => { const q = posOf(sp, k, state.date); return `<li><strong>${esc(q[0])}</strong>${sp.id === "year" ? "" : `: ${esc(q[2].replace(/^This card (shows|lies across the first\. It shows) /, "").replace(/^./, c => c.toUpperCase()))}`}</li>`; }).join("")}</ol>
     ${sp.id === "year" ? `<p class="hint">Each card shows the main theme of its month, starting from the month of the reading.</p>` : ""}`;
   $("#spStart").dataset.sp = sp.id;
-  const locked = isLocked(sp.id);
-  $("#spStart").textContent = locked ? "🔒 Premium spread" : "✦ Start this reading ✦";
-  $("#spStart").disabled = locked;
-  if (locked) $("#spInfoBody").insertAdjacentHTML("afterbegin", `<p class="plock">🔒 This spread is part of <strong>Fairies Tell Premium</strong>, coming soon. For now you can use the free spreads: ${FREE_SPREADS.map(id => `<strong>${esc(spreadById(id).name)}</strong>`).join(" · ")}.</p>`);
+  const locked = isLocked(sp.id), used = !locked && usedToday(sp.id);
+  $("#spStart").textContent = locked || used ? "✦ Upgrade to Premium ✦" : "✦ Start this reading ✦";
+  $("#spStart").disabled = false;
+  $("#spStart").dataset.upgrade = locked || used ? "1" : "";
+  if (locked) $("#spInfoBody").insertAdjacentHTML("afterbegin", `<p class="plock">🔒 This spread is part of <strong>Fairies Tell Premium</strong>. Free readers can use ${FREE_SPREADS.map(id => esc(spreadById(id).name)).join(", ")}, once a day each.</p>`);
+  if (used) $("#spInfoBody").insertAdjacentHTML("afterbegin", `<p class="plock">☾ You have had your free <strong>${esc(sp.name)}</strong> reading for today. It will be ready for you again tomorrow, or upgrade to Premium to read as often as you like.</p>`);
   $("#spInfo").hidden = false; document.body.style.overflow = "hidden";
   $("#spInfo .spinfo-body").scrollTop = 0;
   setTimeout(() => $("#spInfoClose").focus(), 30);
@@ -2317,7 +2444,7 @@ function fairyChoose() {
   renderSpreadPicker();
 }
 function fairyBegin(id) {
-  if (isLocked(spreadById(id).id)) { openSpreadInfo(id); return; }
+  if (isLocked(spreadById(id).id) || usedToday(spreadById(id).id)) { openSpreadInfo(id); return; }
   F.sp = spreadById(id).id;
   $("#fChoose").hidden = true; $("#fPlay").hidden = false;
   $("#fTitle").textContent = F.sp === "ppf" ? "A Reading by the Fairies" : spreadById(F.sp).name;
@@ -2436,6 +2563,7 @@ async function revealStep() {
   $("#fRevealBar").hidden = true;
   document.querySelectorAll(".fnext").forEach(b => b.remove());
   const n = fSpread().pos.length, k = F.shown;
+  if (k === 0) { markUsed(F.sp); renderSpreadPicker(); }
   say(n === 1 ? "The fairies turn your card over…" : `The fairies turn over card ${k + 1}, ${fPosName(k)}…`);
   await revealOne(k);
   FF.focus = null; fairiesOn(false); fairiesOn(true);
@@ -2455,6 +2583,7 @@ async function revealRest() {
   document.querySelectorAll(".fnext").forEach(b => b.remove());
   say("The fairies turn your cards over…");
   const n = fSpread().pos.length, first = F.shown;
+  if (first === 0) { markUsed(F.sp); renderSpreadPicker(); }
   if (first < n) $(`[data-hole="${first}"]`).scrollIntoView({ block: "center", behavior: reduceMotion() ? "auto" : "smooth" });
   for (let k = first; k < n; k++) await revealOne(k, true);
   FF.focus = null; fairiesOn(false); fairiesOn(true);
@@ -2519,6 +2648,9 @@ function fairyReport(d) {
 /* ---------- Questions: picked from the same spread, which stays on the table ---------- */
 function openAsk(again) {
   $("#fAsk").hidden = false;
+  const locked = !hasPremium();
+  $("#fAskLock").hidden = !locked;
+  if (locked) { $("#fAsk h3").textContent = "Ask the fairies your own questions"; $("#fAskForm").hidden = true; $("#fIdeas").hidden = true; $("#fLeft").textContent = ""; return; }
   $("#fAsk h3").textContent = again ? "Ask the fairies another question" : "Is something on your heart? Ask the fairies a question";
   $("#fIdeas").innerHTML = FIDEAS.map(i => `<button type="button" data-idea="${i}">${esc(QUESTIONS[i][1])}</button>`).join("");
   $("#fAskText").value = "";
@@ -2530,6 +2662,7 @@ function openAsk(again) {
 function fairyAsk(text) {
   text = text.trim();
   if (!text || F.busy) return;
+  if (!hasPremium()) { openPremium(); return; }
   if (!F.deck.length) { openAsk(true); return; }
   F.q = text; F.stage = "qpick"; F.pickFor = "your question";
   $("#fAsk").hidden = true;
@@ -2644,6 +2777,14 @@ function start() {
     if (e.target.closest("#accRename")) { ACC.pendingName = accName(); ACC.user.user_metadata = Object.assign({}, ACC.user.user_metadata, { name: "" }); renderAccount(); }
   });
   accInit(); accRefresh();
+  // Premium pop-up: any [data-premium] button opens it
+  document.addEventListener("click", e => { if (e.target.closest("[data-premium]")) { e.preventDefault(); openPremium(); } });
+  $("#premClose").onclick = closePremium;
+  $("#premium").addEventListener("click", e => {
+    if (e.target.id === "premium" || e.target.closest("[data-premclose]")) closePremium();
+    const b = e.target.closest("[data-plan]"); if (b) choosePlan(b.dataset.plan);
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#premium").hidden) closePremium(); });
   // Home: search, tiles, card details
   $("#hSearch").addEventListener("input", e => homeSearch(e.target.value));
   $("#hResults").addEventListener("click", e => {
@@ -2669,7 +2810,7 @@ function start() {
   $("#spBack").onclick = closeSpreadInfo;
   $("#spInfo").addEventListener("click", e => { if (e.target.id === "spInfo") closeSpreadInfo(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#spInfo").hidden) closeSpreadInfo(); });
-  $("#spStart").onclick = () => { const id = $("#spStart").dataset.sp; closeSpreadInfo(); if (!F.busy) fairyBegin(id); };
+  $("#spStart").onclick = () => { const id = $("#spStart").dataset.sp, up = $("#spStart").dataset.upgrade; closeSpreadInfo(); if (up) openPremium(); else if (!F.busy) fairyBegin(id); };
   $("#example").onclick = loadExample;
   $("#s-go").onclick = revealSpread;
   $("#q-go").onclick = revealQuestions;

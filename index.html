@@ -276,7 +276,11 @@ body.client .sheet { max-width: 780px; margin: 24px auto 0; }
 .fflip .tcard { --w: 100%; width: 100%; padding: 6px 3px; }
 .fflip .tcard .sym { font-size: 1.6rem; } .fflip .tcard .nm { font-size: .55rem; }
 .fflip.open .face.front .tcard { box-shadow: 0 0 0 1px var(--gold), 0 0 26px var(--gold-glow); }
-.fly { position: fixed; z-index: 50; pointer-events: none; margin: 0; }
+.fly { position: fixed; z-index: 50; pointer-events: none; margin: 0; border-radius: 9px; perspective: 900px; }
+.fly .fflip { transition-duration: .8s; }
+.fcount { position: absolute; left: 0; right: 0; bottom: 4px; margin: 0; text-align: center; font-size: .8rem; color: var(--muted); letter-spacing: .04em; }
+.fadv { font-family: var(--font-script); font-style: italic; font-size: 1.08rem; color: var(--gold); }
+.fq[hidden] { display: none; }
 
 .fbtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 18px 0 0; position: relative; z-index: 3; }
 .ftable .fbtns { margin: 0 0 14px; }
@@ -314,7 +318,7 @@ body.client .sheet { max-width: 780px; margin: 24px auto 0; }
 .fideas button:hover { color: var(--ink); border-color: var(--gold); }
 .fqtable { margin-top: 14px; }
 .fqtable[hidden] { display: none; }
-.fqtable .fq { text-align: center; font-family: var(--font-script); font-style: italic; font-size: 1.15rem; color: var(--ink); margin: 2px 8px 0; position: relative; z-index: 2; }
+.fq { text-align: center; font-family: var(--font-script); font-style: italic; font-size: 1.15rem; color: var(--ink); margin: 2px 8px 0; position: relative; z-index: 2; }
 .fqlist .fentry .fhole { width: 84px; border: none; }
 .fqlist .fentry { align-items: start; }
 @media (max-width: 380px) { .fentry { grid-template-columns: 72px minmax(0, 1fr); } .fentry .tcard, .fqlist .fentry .fhole { --w: 72px; width: 72px; } }
@@ -426,12 +430,14 @@ body.client .sheet { max-width: 780px; margin: 24px auto 0; }
         <p id="fSay"></p>
       </div>
       <div class="ftable" id="fTable">
+        <p class="fq" id="fQNow" hidden></p>
         <div class="fzone" id="fZone"></div>
         <div class="fbtns" id="fBtns"></div>
         <div class="fbtns fconfirm" hidden><button class="reveal" type="button" data-confirm>✦ Choose this card ✦</button></div>
         <div class="fslots" id="fSlots"></div>
       </div>
       <div class="sheet fread" id="fRead" hidden></div>
+      <div class="fqlist" id="fQList"></div>
       <div class="fask" id="fAsk" hidden>
         <h3>Ask the fairies a question</h3>
         <form id="fAskForm">
@@ -442,12 +448,6 @@ body.client .sheet { max-width: 780px; margin: 24px auto 0; }
         <div class="fideas" id="fIdeas"></div>
         <div class="fbtns"><button class="ghostlink" type="button" id="fRestart">Start a new reading</button></div>
       </div>
-      <div class="ftable fqtable" id="fQTable" hidden>
-        <p class="fq" id="fQText"></p>
-        <div class="fzone" id="fQZone"></div>
-        <div class="fbtns fconfirm" hidden><button class="reveal" type="button" data-confirm>✦ Choose this card ✦</button></div>
-      </div>
-      <div class="fqlist" id="fQList"></div>
     </div>
   </section>
 
@@ -1225,26 +1225,34 @@ function say(text) {
 }
 function fButtons(html) { $("#fBtns").innerHTML = html; $("#fBtns").hidden = !html; }
 
-/* ---------- The deck on the table ---------- */
-function fanGeom(zone) {
-  const W = zone.clientWidth || 320;
-  const n = W < 420 ? 19 : 25;
-  const cw = Math.round(Math.min(72, Math.max(44, W / 6.4))), ch = cw * 1.5;
-  const A = 112 * Math.PI / 180;
-  const R = Math.min((W - cw - 18) / (2 * Math.sin(A / 2)), 330);
-  const top = 26, drop = R * (1 - Math.cos(A / 2));
-  const zh = Math.round(Math.max(top + drop + ch * .6 + cw * .85 + 14, top + ch + 16));
-  return { n, cw, ch, A, R, top, zh };
+/* ---------- The deck on the table ----------
+   Every card left in the deck is fanned out, in up to three stacked arcs on a phone
+   (two on wider screens), so the whole deck can be looked through. */
+function fanGeom(zone, count) {
+  const W = zone.clientWidth || 320, phone = W < 520;
+  const n = count == null ? F.deck.length || 78 : count;
+  const perMax = phone ? 26 : 40;
+  const rows = Math.max(1, Math.ceil(n / perMax)), per = Math.ceil(n / rows);
+  const cw = Math.round(phone ? Math.min(52, Math.max(40, W / 7.4)) : Math.min(70, Math.max(48, W / 9))), ch = cw * 1.5;
+  const A = (phone ? 124 : 116) * Math.PI / 180;
+  const R = Math.min((W - cw - 16) / (2 * Math.sin(A / 2)), 420);
+  const top = 30, rowGap = Math.round(ch * .62), drop = R * (1 - Math.cos(A / 2));
+  const zh = Math.round(Math.max(top + (rows - 1) * rowGap + drop + ch * .6 + cw * .85 + 16, top + (rows - 1) * rowGap + ch + 20));
+  return { n, rows, per, cw, ch, A, R, top, rowGap, zh };
 }
-function setZone(zone, g) {
+function setZone(zone, g, h) {
   zone.style.setProperty("--cw", g.cw + "px");
   zone.style.setProperty("--fr", g.R + "px");
   zone.style.setProperty("--ft", g.top + "px");
-  zone.style.setProperty("--zh", g.zh + "px");
+  zone.style.setProperty("--zh", (h || g.zh) + "px");
 }
-function showPile(zone, appear) {
-  const g = fanGeom(zone); setZone(zone, g);
-  zone.innerHTML = `<div class="fpile${appear ? " appear" : ""} glow" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<span class="fb" style="transform:translate(${(i % 3 - 1) * .4}px, ${-i * .9}px)"></span>`).join("")}</div>`;
+const pileH = g => Math.round(g.ch + 64);
+function pileHTML(appear, left) {
+  return `<div class="fpile${appear ? " appear" : ""} glow" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<span class="fb" style="transform:translate(${(i % 3 - 1) * .4}px, ${-i * .9}px)"></span>`).join("")}</div>${left != null ? `<p class="fcount">${left} card${left === 1 ? "" : "s"} in the deck</p>` : ""}`;
+}
+function showPile(zone, appear, compact) {
+  const g = fanGeom(zone); setZone(zone, g, compact ? pileH(g) : 0);
+  zone.innerHTML = pileHTML(appear, compact ? F.deck.length : null);
   return g;
 }
 async function shufflePile(zone, rounds) {
@@ -1261,7 +1269,7 @@ async function shufflePile(zone, rounds) {
     ], { duration: 900, delay: (i % 2 ? i : cards.length - i) * 28, easing: "cubic-bezier(.5,0,.3,1)" });
   }));
   const swirl = () => Promise.all(cards.map((el, i) => {
-    const a = i / cards.length * Math.PI * 2, r = Math.min(g.cw * 1.6, zone.clientWidth / 2 - g.cw * .7);
+    const a = i / cards.length * Math.PI * 2, r = Math.min(g.cw * 1.8, zone.clientWidth / 2 - g.cw * .7);
     const at = (ang, rot) => `translate(${Math.cos(ang) * r}px, ${Math.sin(ang) * r * .45}px) rotate(${rot}deg)`;
     return anim(el, [
       { transform: base(i) },
@@ -1272,37 +1280,59 @@ async function shufflePile(zone, rounds) {
   }));
   for (const step of rounds) { await (step === "s" ? swirl() : riffle()); }
 }
-function dealFan(zone, cards, onPick) {
-  const g = fanGeom(zone); setZone(zone, g);
-  const fromY = g.zh / 2 - g.ch / 2 - g.top;
-  zone.innerHTML = `<div class="fan" role="group" aria-label="The cards laid out on the table"></div>`;
-  const fan = zone.firstChild;
+/* Deal the whole deck off the pile into the fan. The cards start stacked exactly where the pile
+   sits, so the deck never disappears: it spreads out card by card. */
+async function dealFan(zone, cards, onPick) {
+  const g = fanGeom(zone, cards.length);
+  const grow = Math.abs(zone.offsetHeight - g.zh) > 4;
+  setZone(zone, g);
+  if (grow && !reduceMotion()) await wait(720);   // let the table grow before the cards spread
+  const pileBox = zone.querySelector(".fpile .fb:last-child");
+  const zr = zone.getBoundingClientRect();
+  const pr = pileBox ? pileBox.getBoundingClientRect() : null;
+  const pileCx = pr ? pr.left - zr.left + pr.width / 2 : zr.width / 2;
+  const pileCy = pr ? pr.top - zr.top + pr.height / 2 : zone.clientHeight / 2;
+  const fan = document.createElement("div");
+  fan.className = "fan"; fan.setAttribute("role", "group"); fan.setAttribute("aria-label", `${cards.length} cards laid out on the table`);
+  const W = zone.clientWidth;
   const btns = cards.map((c, k) => {
-    const th = -g.A / 2 + k * g.A / (cards.length - 1 || 1);
+    const row = Math.floor(k / g.per), inRow = Math.min(g.per, cards.length - row * g.per), j = k - row * g.per;
+    const th = inRow > 1 ? -g.A / 2 + j * g.A / (inRow - 1) : 0;
+    const topY = g.top + row * g.rowGap;
     const b = document.createElement("button");
     b.type = "button"; b.className = "fcardbtn"; b.dataset.k = k; b.dataset.th = th;
+    b.style.top = topY + "px";
     b.setAttribute("aria-label", `Card ${k + 1} of ${cards.length}`);
     b.innerHTML = `<span class="fb"></span>`;
     b.style.transform = `rotate(${th}rad)`;
+    b.dataset.dx = pileCx - W / 2; b.dataset.dy = pileCy - (topY + g.ch / 2);
     b.addEventListener("click", () => selectCard(b, c, onPick));
     fan.appendChild(b);
     return b;
   });
-  return Promise.all(btns.map((b, k) => anim(b, [
-    { transform: `translateY(${fromY}px) rotate(0rad)`, opacity: k ? 0 : 1 },
-    { transform: `translateY(${fromY}px) rotate(0rad)`, opacity: 1, offset: .05 },
-    { transform: `rotate(${b.dataset.th}rad)`, opacity: 1 }
-  ], { duration: 650, delay: k * 40, easing: "cubic-bezier(.2,.8,.2,1)", fill: "none" })));
+  zone.querySelectorAll(".fpile, .fcount").forEach(x => x.remove());
+  zone.appendChild(fan);
+  const order = btns.slice().reverse();   // the top of the pile goes out first
+  await Promise.all(order.map((b, n) => anim(b, [
+    { transform: `translate(${b.dataset.dx}px, ${b.dataset.dy}px) rotate(0rad)`, offset: 0 },
+    { transform: `rotate(${b.dataset.th}rad)` }
+  ], { duration: 620, delay: n * 16, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" })));
 }
+/* Sweep the fan back into a neat pile that stays on the table. */
 async function gatherFan(zone) {
   const fan = zone.querySelector(".fan"); if (!fan) return;
   fan.classList.add("done");
-  const g = fanGeom(zone), toY = g.zh / 2 - g.ch / 2 - g.top;
-  await Promise.all([...fan.children].map((b, k) => anim(b, [
-    { transform: `rotate(${b.dataset.th}rad)`, opacity: 1 },
-    { transform: `translateY(${toY - 30}px) rotate(0rad) scale(.6)`, opacity: 0 }
-  ], { duration: 600, delay: k * 18, easing: "ease-in" })));
-  zone.innerHTML = "";
+  const g = fanGeom(zone, fan.children.length), ph = pileH(g);
+  const cy = ph / 2;
+  await Promise.all([...fan.children].map((b, k) => {
+    const topY = parseFloat(b.style.top) || g.top;
+    return anim(b, [
+      { transform: `rotate(${b.dataset.th}rad)` },
+      { transform: `translate(0px, ${cy - topY - g.ch / 2}px) rotate(0rad)` }
+    ], { duration: 650, delay: k * 8, easing: "cubic-bezier(.5,0,.3,1)" });
+  }));
+  setZone(zone, g, ph);
+  zone.innerHTML = pileHTML(false, F.deck.length);
 }
 /* Tapping a card in the fan lifts it and asks the person to confirm before it is drawn. */
 function selectCard(b, c, onPick) {
@@ -1322,51 +1352,95 @@ function confirmCard() {
   document.querySelectorAll(".fconfirm").forEach(x => x.hidden = true);
   onPick(b, c);
 }
-/* The drawn card glows, rises toward the person with sparkles, then glides down to its spot. */
-async function flyTo(btn, hole) {
+/* The drawn card glows and rises toward the person, turning face up on the way.
+   It hangs in the light with sparkles, then glides down to its place on the page. */
+async function flyTo(btn, hole, card) {
   const fb = btn.querySelector(".fb");
-  const th = +btn.dataset.th, src = fb.getBoundingClientRect(), dst = hole.getBoundingClientRect();
+  const th = +btn.dataset.th, src = fb.getBoundingClientRect();
   const cw = btn.offsetWidth, ch = btn.offsetHeight;
-  const sx = src.left + src.width / 2, sy = src.top + src.height / 2, tx = dst.left + dst.width / 2, ty = dst.top + dst.height / 2;
-  const s = dst.width / cw;
+  const sx = src.left + src.width / 2, sy = src.top + src.height / 2;
   const vw = innerWidth, vh = innerHeight, mx = vw / 2 - sx, my = vh / 2 - sy;
-  const big = Math.min(vw * .52, vh * .5 / 1.5, 250) / cw;
-  const fly = document.createElement("span");
-  fly.className = "fb fly glow";
+  const big = Math.min(vw * .56, vh * .52 / 1.5, 260) / cw;
+  const fly = document.createElement("div");
+  fly.className = "fly glow";
+  fly.innerHTML = `<div class="fflip"><div class="face back"><span class="fb"></span></div><div class="face front">${renderCard(CARDS[card.i], card.rev)}</div></div>`;
   Object.assign(fly.style, { left: sx - cw / 2 + "px", top: sy - ch / 2 + "px", width: cw + "px", height: ch + "px" });
   const dim = document.createElement("div"); dim.className = "fdim";
   document.body.append(dim, fly);
   btn.style.visibility = "hidden";
   burst(fb, 18);
-  const D = 2800;
-  anim(dim, [{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 1, offset: .62 }, { opacity: 0 }], { duration: D, easing: "ease-in-out" });
-  setTimeout(() => burst(fly, 34), reduceMotion() ? 0 : D * .38);
-  setTimeout(() => burst(fly, 16), reduceMotion() ? 0 : D * .56);
+  const flip = fly.firstChild;
+  anim(dim, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out" });
+  setTimeout(() => flip.classList.add("open"), reduceMotion() ? 0 : 450);
   await anim(fly, [
     { transform: `rotate(${th}rad) scale(1.08)`, easing: "ease-out" },
-    { transform: `translate(0px, -26px) rotate(${th}rad) scale(1.2)`, offset: .1, easing: "cubic-bezier(.5,0,.2,1)" },
-    { transform: `translate(${mx}px, ${my}px) rotate(-0.06rad) scale(${big})`, offset: .4, easing: "ease-in-out" },
-    { transform: `translate(${mx}px, ${my - 6}px) rotate(0.05rad) scale(${big * 1.06})`, offset: .58, easing: "cubic-bezier(.5,0,.2,1)" },
+    { transform: `translate(0px, -26px) rotate(${th}rad) scale(1.2)`, offset: .18, easing: "cubic-bezier(.5,0,.2,1)" },
+    { transform: `translate(${mx}px, ${my}px) rotate(-0.04rad) scale(${big})` }
+  ], { duration: 1500, easing: "linear" });
+  burst(fly, 36);
+  await anim(fly, [
+    { transform: `translate(${mx}px, ${my}px) rotate(-0.04rad) scale(${big})` },
+    { transform: `translate(${mx}px, ${my - 8}px) rotate(0.04rad) scale(${big * 1.06})` }
+  ], { duration: 900, easing: "ease-in-out" });
+  burst(fly, 16);
+  // Make sure the spot is on screen before the card glides down to it.
+  let dst = hole.getBoundingClientRect();
+  if (dst.top < 120 || dst.bottom > innerHeight - 12) { hole.scrollIntoView({ block: "center", behavior: "auto" }); dst = hole.getBoundingClientRect(); }
+  const tx = dst.left + dst.width / 2, ty = dst.top + dst.height / 2, s = dst.width / cw;
+  anim(dim, [{ opacity: 1 }, { opacity: 0 }], { duration: 1100, easing: "ease-in" });
+  await anim(fly, [
+    { transform: `translate(${mx}px, ${my - 8}px) rotate(0.04rad) scale(${big * 1.06})` },
     { transform: `translate(${tx - sx}px, ${ty - sy}px) rotate(0rad) scale(${s})` }
-  ], { duration: D, easing: "linear" });
-  hole.innerHTML = `<div class="fflip"><div class="face back"><span class="fb"></span></div><div class="face front"></div></div>`;
+  ], { duration: 1100, easing: "cubic-bezier(.5,0,.2,1)" });
+  hole.innerHTML = `<div class="fflip open"><div class="face back"><span class="fb"></span></div><div class="face front">${renderCard(CARDS[card.i], card.rev)}</div></div>`;
   hole.classList.remove("next");
   fly.remove(); dim.remove(); btn.remove();
-  burst(hole, 14);
-}
-function turnOver(hole, card) {
-  const flip = hole.querySelector(".fflip");
-  flip.querySelector(".front").innerHTML = renderCard(CARDS[card.i], card.rev);
-  requestAnimationFrame(() => requestAnimationFrame(() => flip.classList.add("open")));
-  burst(hole, 22);
+  burst(hole, 18);
 }
 
+/* ---------- Longer meanings ---------- */
+const RANK_NOTE = [
+  "Aces are seeds: the purest, newest form of their suit’s energy, a gift that is only just beginning.",
+  "Twos speak of balance, choices and partnership, two forces finding their way together.",
+  "Threes bring growth and creativity, the first real results of what you started.",
+  "Fours bring stability and structure, a moment to steady yourself and take stock.",
+  "Fives bring challenge and change, the bump in the road that makes you grow.",
+  "Sixes bring harmony and generosity, balance returning after a struggle.",
+  "Sevens ask you to reflect, weigh things up and hold your ground.",
+  "Eights bring movement, skill and momentum, energy picking up speed.",
+  "Nines are close to completion: the fruit is almost ripe.",
+  "Tens are endings and fullness, a cycle reaching its peak before a new one begins.",
+  "Pages are messengers and students, bringing news, curiosity and fresh eyes.",
+  "Knights are action and movement, charging after what they want.",
+  "Queens are mastery turned inward: nurturing, intuitive and wise.",
+  "Kings are mastery turned outward: leadership, responsibility and steady authority."
+];
+function stageNote(c) {
+  const i = MAJOR.findIndex(m => m[0] === c.name);
+  if (i === 0) return "The Fool is the first step of the Major Arcana, the soul’s great journey. Everything is possible from here.";
+  if (i <= 7) return "This card belongs to the first stage of the Major Arcana journey, which is about who you are in the world and the choices you make.";
+  if (i <= 14) return "This card belongs to the middle stage of the Major Arcana journey, which is about inner strength, reflection and the lessons that change you from within.";
+  return "This card belongs to the final stage of the Major Arcana journey, which is about the big forces of life, awakening and becoming whole.";
+}
+function cardDepth(card) {
+  const c = CARDS[card.i];
+  let s = c.suit ? `<p>${RANK_NOTE[RANKS.indexOf(c.name.split(" of ")[0])]} As a card of ${c.suit}, it speaks of ${SUITS[c.suit].theme}.</p>` : `<p>${stageNote(c)}</p>`;
+  if (card.rev) s += `<p>Because this card came out reversed, its energy is blocked, delayed or turned inward. It asks you to look at what is holding it back, and to work on that gently.</p>`;
+  return s;
+}
+const FADVICE = {
+  past: { "+": "The fairies’ advice: carry this gift forward. It is still part of your strength today.", "~": "The fairies’ advice: notice what this time taught you. Keep the lesson and let go of the rest.", "-": "The fairies’ advice: this is behind you now. Take the lesson, forgive what you can, and leave the weight where it fell." },
+  present: { "+": "The fairies’ advice: welcome this energy. Say yes to it and let it carry you.", "~": "The fairies’ advice: stay aware and choose with care. This moment can go either way, and you hold the wand.", "-": "The fairies’ advice: be gentle with yourself. This is a challenge to meet, not a punishment, and it will pass." },
+  future: { "+": "The fairies’ advice: keep walking this way. Something good is waiting if you stay true to yourself.", "~": "The fairies’ advice: the road can still bend. Small choices you make now will shape what arrives.", "-": "The fairies’ advice: forewarned is forearmed. Prepare now, and this challenge becomes far easier to meet." },
+  q: { "+": "The fairies’ advice: trust this and take a hopeful step toward what you want.", "~": "The fairies’ advice: you have more say here than you think. Choose with your heart and your head together.", "-": "The fairies’ advice: do not force it. Tend to what this card shows, and the way will open in its own time." }
+};
+const toneOf = card => { const c = CARDS[card.i]; return card.rev ? flipTone(c.tone) : c.tone; };
 /* ---------- The three-card reading ---------- */
 function fairyStart(appear) {
   F.stage = "intro"; F.deck = []; F.picks = []; F.busy = false; F.sel = null; F.pickFor = "";
   document.querySelectorAll(".fconfirm").forEach(x => x.hidden = true);
   $("#fRead").hidden = true; $("#fRead").innerHTML = "";
-  $("#fQList").innerHTML = ""; $("#fQTable").hidden = true; $("#fAsk").hidden = true;
+  $("#fQList").innerHTML = ""; $("#fAsk").hidden = true; $("#fQNow").hidden = true;
   $("#fSlots").innerHTML = SLOT_KEYS.map(k => `<div class="fslot"><div class="lbl">${POS[k][0]}</div><div class="fhole" data-hole="${k}"></div><div class="nm"></div></div>`).join("");
   $("#fSlots").hidden = false;
   showPile($("#fZone"), appear !== false);
@@ -1391,8 +1465,8 @@ async function fairyShuffle() {
   say("…swirling them through the starlight, whispering your name into every one…");
   await shufflePile(zone, ["s", "r"]);
   FF.focus = null; fairiesOn(false); fairiesOn(true);
-  say("The cards are spread across the table for you. Touch them one by one, and choose the card that calls to you for your Past.");
-  F.fan = F.deck.slice(0, fanGeom(zone).n);
+  say("The fairies spread all 78 cards across the table for you. Touch them one by one, and choose the card that calls to you for your Past.");
+  F.fan = F.deck.slice();
   F.pickFor = "your Past";
   await dealFan(zone, F.fan, pickSpread);
   $('[data-hole="past"]').classList.add("next");
@@ -1403,50 +1477,44 @@ async function pickSpread(btn, card) {
   F.busy = true;
   const n = F.picks.length, key = SLOT_KEYS[n];
   F.picks.push(card); F.deck = F.deck.filter(c => c !== card);
-  F.fan = F.fan.filter(c => c !== card);
   const hole = $(`[data-hole="${key}"]`);
   say("The fairies lift your card into the light…");
-  await flyTo(btn, hole);
-  focusOn(hole, 46);
-  turnOver(hole, card);
+  await flyTo(btn, hole, card);
   const nm = hole.parentNode.querySelector(".nm");
   nm.textContent = CARDS[card.i].name + (card.rev ? " (reversed)" : ""); nm.classList.add("on");
-  await wait(1000);
+  focusOn(hole, 46);
+  await wait(900);
   FF.focus = null; fairiesOn(false); fairiesOn(true);
   if (F.picks.length < 3) {
     const nx = SLOT_KEYS[F.picks.length];
     $(`[data-hole="${nx}"]`).classList.add("next");
     F.pickFor = "your " + POS[nx][0];
     say(nx === "present" ? "Lovely. Now look through the cards and choose one for your Present." : "And last of all, choose the card for your Future.");
+    $("#fTable").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
     F.busy = false; return;
   }
   F.stage = "reveal"; F.pickFor = "";
-  say("The fairies gather the rest of the deck and set it aside for your questions…");
-  const zone = $("#fZone");
-  await gatherFan(zone);
-  zone.style.setProperty("--zh", "0px");
-  await wait(600);
+  say("The fairies gather the deck back into a pile. They will keep it on the table for your questions.");
+  await gatherFan($("#fZone"));
+  await wait(500);
   showSpreadReading();
   F.stage = "read"; F.busy = false;
-}
-function fEntry(card, head, eyebrow, extra, after) {
-  const c = CARDS[card.i], kw = card.rev ? c.rk : c.k;
-  return `<article class="fentry">${renderCard(c, card.rev)}<div class="ftext">
-    <div class="eyebrow">${esc(eyebrow)}</div>
-    <h3>${esc(head)}</h3>
-    <div class="kw">${esc(kw)}</div>
-    ${extra}
-    <p>${esc(card.rev ? c.r : c.u)}</p>${after || ""}
-  </div></article>`;
 }
 function showSpreadReading() {
   const picks = F.picks.map((p, n) => ({ k: SLOT_KEYS[n], card: CARDS[p.i], rev: p.rev }));
   let h = `<div class="eyebrow">What the fairies see</div><h2>Your Past, Present and Future</h2><p class="meta">${esc(fmtDate(today()))}</p>`;
   F.picks.forEach((p, n) => {
     const k = SLOT_KEYS[n], c = CARDS[p.i], kw = p.rev ? c.rk : c.k;
-    h += fEntry(p, c.name + (p.rev ? " (reversed)" : ""), FPOS[k][0],
-      `<p class="fv">${FPOS[k][1]}</p>`,
-      `<p>The theme here is <strong>${esc(kw.split(",")[0])}</strong>${c.suit ? `, in the area of ${SUITS[c.suit].theme}` : `, and as a Major Arcana card it marks a big life lesson`}.</p>`);
+    h += `<article class="fentry">${renderCard(c, p.rev)}<div class="ftext">
+      <div class="eyebrow">${FPOS[k][0]}</div>
+      <h3>${esc(c.name)}${p.rev ? " (reversed)" : ""}</h3>
+      <div class="kw">${esc(kw)}</div>
+      <p class="fv">${FPOS[k][1]}</p>
+      <p>${esc(p.rev ? c.r : c.u)}</p>
+      <p>The theme here is <strong>${esc(kw.split(",")[0])}</strong>${kw.split(",")[1] ? `, together with ${esc(kw.split(",").slice(1).join(" and").trim())}` : ""}.</p>
+      ${cardDepth(p)}
+      <p class="fadv">${FADVICE[k][toneOf(p)]}</p>
+    </div></article>`;
   });
   h += `<div class="summary"><h3>The fairies’ message for you</h3>${spreadSummary(picks)}</div>`;
   h += `<p class="disclaimer">Tarot is a tool for reflection and guidance. It does not replace professional medical, legal or financial advice.</p>`;
@@ -1456,7 +1524,7 @@ function showSpreadReading() {
   setTimeout(openAsk, 400);
 }
 
-/* ---------- Questions ---------- */
+/* ---------- Questions: drawn from the same deck at the top of the page ---------- */
 function openAsk(again) {
   $("#fAsk").hidden = false;
   $("#fAsk h3").textContent = again ? "Ask the fairies another question" : "Is something on your heart? Ask the fairies a question";
@@ -1470,64 +1538,59 @@ function openAsk(again) {
 async function fairyAsk(text) {
   text = text.trim();
   if (!text || F.busy) return;
-  F.busy = true; F.q = text; F.stage = "qshuffle";
-  if (!F.deck.length) { F.busy = false; openAsk(true); return; }
+  if (!F.deck.length) { openAsk(true); return; }
+  F.busy = true; F.q = text; F.stage = "qdeal";
   $("#fAsk").hidden = true;
-  const table = $("#fQTable"), zone = $("#fQZone");
-  $("#fQText").textContent = "“" + text + "”";
-  table.hidden = false;
-  showPile(zone, true);
-  fairiesTo(table); fairiesOn(false); fairiesOn(true);
-  table.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" });
-  say("The fairies listen to your question and bring back the same deck…");
+  const q = $("#fQNow"); q.textContent = "“" + text + "”"; q.hidden = false;
+  document.querySelector(".fsay").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
+  say("The fairies hear your question and spread the same deck out again…");
+  const zone = $("#fZone");
   focusOn(zone.querySelector(".fpile .fb:last-child"), 60);
-  await wait(1500);
+  await wait(900);
   FF.focus = null; fairiesOn(false); fairiesOn(true);
-  say("Hold your question in your heart… touch the cards, and choose the one that answers you.");
-  F.fan = F.deck.slice(0, Math.min(fanGeom(zone).n, F.deck.length));
+  F.fan = F.deck.slice();
   F.pickFor = "your question";
   await dealFan(zone, F.fan, pickQuestion);
+  say("Hold your question in your heart… touch the cards, and choose the one that answers you.");
   F.stage = "qpick"; F.busy = false;
 }
 async function pickQuestion(btn, card) {
   if (F.busy || F.stage !== "qpick") return;
-  F.busy = true;
+  F.busy = true; F.pickFor = "";
   F.deck = F.deck.filter(c => c !== card);
-  F.pickFor = "";
   const c = CARDS[card.i], kw = card.rev ? c.rk : c.k, a = questionAnswer(F.q, card);
   const row = document.createElement("article");
   row.className = "fentry";
   row.innerHTML = `<div class="fhole"></div><div class="ftext wait">
-    <div class="eyebrow">${esc(a.label)}</div>
+    <div class="eyebrow">Question ${$("#fQList").children.length + 1} · ${esc(a.label)}</div>
     <h3>${esc(F.q)}</h3>
     <div class="kw">${esc(c.name)}${card.rev ? " (reversed)" : ""} · ${esc(kw)}</div>
     <span class="lean ${a.badge[0]}">${a.badge[1]}</span>
     ${a.html}
+    ${cardDepth(card)}
+    <p class="fadv">${FADVICE.q[toneOf(card)]}</p>
   </div>`;
-  $("#fQList").prepend(row);
+  $("#fQList").appendChild(row);
   const hole = row.querySelector(".fhole");
   say("The fairies lift your card into the light…");
-  await flyTo(btn, hole);
-  turnOver(hole, card);
-  await wait(900);
+  await flyTo(btn, hole, card);
   row.querySelector(".ftext").classList.remove("wait");
-  await gatherFan($("#fQZone"));
-  $("#fQTable").hidden = true;
-  fairiesTo($("#fTable")); fairiesOn(false); fairiesOn(true);
-  say("The fairies have answered. You can ask them something else whenever you like.");
+  say("The fairies have answered. The deck stays on the table whenever you want to ask more.");
   openAsk(true);
-  row.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "nearest" });
+  const zone = $("#fZone");
+  gatherFan(zone).then(() => { $("#fQNow").hidden = true; });
+  await wait(700);
   F.stage = "read"; F.busy = false;
 }
 function fairyInit() {
   document.documentElement.style.setProperty("--back", CARD_BACK ? `url("${CARD_BACK}")` : "none");
   document.querySelector(".fsay .who").innerHTML = FAIRY_SVG;
   $("#fBtns").addEventListener("click", e => { if (e.target.closest("#fShuffle")) fairyShuffle(); });
-  $("#fZone").addEventListener("click", e => { if (e.target.closest(".fpile")) fairyShuffle(); });
+  $("#fZone").addEventListener("click", e => { if (e.target.closest(".fpile") && F.stage === "intro") fairyShuffle(); });
   $("#fAskForm").addEventListener("submit", e => { e.preventDefault(); fairyAsk($("#fAskText").value); });
   $("#fIdeas").addEventListener("click", e => { const b = e.target.closest("[data-idea]"); if (b) fairyAsk(QUESTIONS[+b.dataset.idea][1]); });
   document.addEventListener("click", e => { if (e.target.closest("[data-confirm]")) confirmCard(); });
-  $("#fRestart").onclick = () => { if (!F.busy) { fairyStart(); $("#fTable").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" }); } };
+  $("#fRestart").onclick = () => { if (!F.busy) { fairyStart(); document.querySelector(".fsay").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" }); } };
   document.addEventListener("visibilitychange", () => fairiesOn(!document.hidden && !document.querySelector('[data-section="fairy"]').hidden));
 }
 function fairyShow(on) {

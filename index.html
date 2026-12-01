@@ -1252,10 +1252,11 @@ function fButtons(html) { $("#fBtns").innerHTML = html; $("#fBtns").hidden = !ht
 /* ---------- The deck on the table ----------
    The deck pile (#fDeck) sits at the top of the table for the whole reading and is never removed.
    The person shuffles it (a dealer's riffle), cuts it from a side view, and the fairies fan the
-   top of the deck out in a traditional arc (#fZone). Drawn cards leave the fan and the next card
-   comes off the deck to take their place. F.deck[0] is the top card. */
+   top of the deck out in a traditional arc (#fZone). Drawn cards leave the fan and the rest close
+   up; the deck does not add cards to it. Only if every card in the fan has been drawn do the
+   fairies deal a fresh fan off the deck. F.deck[0] is the top card. */
 const deckCw = () => { const w = $("#fTable").clientWidth || 340; return Math.round(Math.min(78, Math.max(56, w / 5.4))); };
-function renderDeck(appear) {
+function renderPile(appear) {
   const box = $("#fDeck"), cw = deckCw();
   box.style.setProperty("--cw", cw + "px");
   box.style.height = Math.round(cw * 1.5 + 40) + "px";
@@ -1367,7 +1368,7 @@ async function cutDeck() {
   await wait(250);
   // the deck lies back down on the table
   await anim(side, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scaleY(.3) translateY(30px)" }], { duration: 450, easing: "ease-in" });
-  renderDeck(false);
+  renderPile(false);
   anim(box.querySelector(".fpile"), [{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 400 });
 }
 
@@ -1382,7 +1383,8 @@ function fanGeom(zone) {
   const zh = Math.round(Math.max(top + drop + ch * .6 + cw * .85 + 14, top + ch + 16));
   return { n, cw, ch, A, R, top, zh };
 }
-function fanAngle(g, k, count) { return count > 1 ? -g.A / 2 + k * g.A / (count - 1) : 0; }
+/* Cards keep the same spacing, so a fan with fewer cards is a narrower arc centred on the table. */
+function fanAngle(g, k, count) { const gap = g.A / (g.n - 1); return (k - (count - 1) / 2) * gap; }
 function fanButton(g, card) {
   const b = document.createElement("button");
   b.type = "button"; b.className = "fcardbtn";
@@ -1399,8 +1401,7 @@ function fromPile(g, zone) {
   const r = top.getBoundingClientRect();
   return { dx: r.left + r.width / 2 - (zr.left + zr.width / 2), dy: r.top + r.height / 2 - (zr.top + g.top + g.ch / 2), s: r.width / g.cw };
 }
-/* Lay the top of the deck out in a fan. Cards already in the fan glide to their new places;
-   new ones are dealt off the pile. */
+/* Lay the top of the deck out in a fan, or close up the fan after a card is drawn. */
 async function layFan() {
   const zone = $("#fZone"), g = fanGeom(zone);
   zone.style.setProperty("--cw", g.cw + "px");
@@ -1412,7 +1413,7 @@ async function layFan() {
   fan.querySelectorAll(".fcardbtn.gone").forEach(b => b.remove());
   const keep = [...fan.children];
   F.fan = keep.map(b => b._card);
-  const extra = F.deck.filter(c => !F.fan.includes(c)).slice(0, Math.max(0, g.n - F.fan.length));
+  const extra = F.fan.length ? [] : F.deck.slice(0, g.n);
   F.fan = F.fan.concat(extra);
   const count = F.fan.length, src = fromPile(g, zone), jobs = [];
   keep.forEach((b, k) => {
@@ -1531,7 +1532,7 @@ function fairyStart(appear) {
   $("#fQList").innerHTML = ""; $("#fAsk").hidden = true; $("#fQNow").hidden = true;
   $("#fSlots").innerHTML = SLOT_KEYS.map(k => `<div class="fslot"><div class="lbl">${POS[k][0]}</div><div class="fhole" data-hole="${k}"></div><div class="nm"></div></div>`).join("");
   const zone = $("#fZone"); zone.innerHTML = ""; zone.style.setProperty("--zh", "0px");
-  renderDeck(appear !== false);
+  renderPile(appear !== false);
   say("Shh… the fairies have heard you. They have carried their deck to the table and are waiting for you. Hold a little wish in your heart, then ask them to shuffle.");
   fButtons(`<button class="reveal" type="button" id="fShuffle">✦ Shuffle the deck ✦</button>`);
   fairiesTo($("#fTable"));

@@ -70,7 +70,7 @@ button, input, textarea { font: inherit; color: inherit; }
 
 /* ---------- Top bar ---------- */
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--sky); }
-.topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); background: rgba(11,46,111,.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.topbar { position: sticky; top: 0; z-index: 5; margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: calc(12px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); background: rgba(11,46,111,.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .topbar-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
 .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
 .brand .logo { width: 44px; height: 44px; flex: none; border-radius: 50%; box-shadow: 0 0 0 2px var(--cream), 0 0 0 4px var(--pink), 0 4px 14px rgba(3,20,54,.45); }
@@ -502,6 +502,10 @@ a.reveal, a.secondary { display: inline-block; text-decoration: none; }
 .accform input { width: 100%; background: rgba(8,36,87,.62); border: 1.5px solid rgba(251,233,207,.32); color: var(--cream); border-radius: 10px; padding: 12px 14px; font-size: 1rem; }
 .accform input:focus { outline: none; border-color: var(--yellow); box-shadow: 0 0 0 3px var(--gold-glow); }
 .accform .reveal { justify-self: start; margin-top: 4px; }
+#accCode { font-size: 1.4rem; letter-spacing: .3em; max-width: 240px; }
+.acctabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--navy-2); margin: 0 0 14px; width: fit-content; }
+.acctabs button { border: none; background: none; color: var(--cream); padding: 8px 16px; border-radius: 999px; font-weight: 700; cursor: pointer; }
+.acctabs button[aria-selected="true"] { background: var(--yellow); color: var(--navy); }
 .accmsg { color: var(--pink) !important; font-weight: 700; }
 .topbar-inner .brand { margin-right: auto; }
 .accbtn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px 7px 8px; border-radius: 999px; background: var(--pink); color: var(--navy); font-weight: 700; font-size: .88rem; text-decoration: none; box-shadow: 0 2px 0 #C2569A; white-space: nowrap; }
@@ -527,7 +531,8 @@ a.reveal, a.secondary { display: inline-block; text-decoration: none; }
 .wsign:hover { background: #FF9BD3; }
 .wwho { margin: 0; color: var(--cream); }
 /* floating fairies */
-.ffloat { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+/* behind the page content so they never cover words or buttons, in front of the starry background */
+.ffloat { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 .ff { position: absolute; left: 0; top: 0; width: 58px; margin: -36px 0 0 -29px; will-change: transform; }
 .ff img { display: block; width: 100%; height: auto; filter: drop-shadow(0 4px 8px rgba(3,20,54,.35)); animation: ffbob 3.2s ease-in-out infinite; animation-delay: inherit; }
 .ff.left img { transform: scaleX(-1); animation-name: ffbobl; }
@@ -1317,7 +1322,7 @@ async function accInit() {
     ACC.sb.auth.onAuthStateChange((ev, session) => {
       const was = ACC.user && ACC.user.id;
       ACC.user = session ? session.user : null;
-      if (ACC.user && ACC.user.id !== was) { cloudSync(); if (/access_token|type=magiclink|type=signup/.test(location.hash) || ev === "SIGNED_IN" && /^#?$/.test(location.hash)) location.hash = "#account"; }
+      if (ACC.user && ACC.user.id !== was) { cloudSync(); if (!accName() && ACC.pendingName) accSetName(ACC.pendingName); if (/access_token|type=magiclink|type=signup/.test(location.hash) || ev === "SIGNED_IN" && /^#?$/.test(location.hash)) location.hash = "#account"; }
       accRefresh();
     });
     const { data } = await ACC.sb.auth.getSession();
@@ -1328,8 +1333,9 @@ async function accInit() {
 }
 /* ---------- Welcome screen, shown every time the app is opened ---------- */
 function renderWelcome() {
-  $("#wBtns").innerHTML = ACC.user
-    ? `<p class="wwho">Welcome back, <strong>${esc(ACC.user.email)}</strong></p><button class="reveal" type="button" data-wgo>✦ Continue ✦</button>`
+  const w = who();
+  $("#wBtns").innerHTML = w
+    ? `<p class="wwho">Welcome back, <strong>${esc(whoLabel(w))}</strong></p><button class="reveal" type="button" data-wgo>✦ Continue ✦</button>`
     : `<button class="wsign" type="button" data-wsign>Sign in / Create account</button><button class="reveal" type="button" data-wgo>Continue as guest</button>`;
 }
 function openWelcome() { renderWelcome(); $("#welcome").hidden = false; document.body.style.overflow = "hidden"; }
@@ -1366,42 +1372,85 @@ function accRefresh() {
   if (!$("[data-section=account]").hidden) renderAccount();
   if (!$("[data-section=home]").hidden) renderHome();
   if (!$("[data-section=history]").hidden) renderHistory();
-  $("#accBtnText").textContent = ACC.user ? "My account" : "Sign in / Create account";
-  $("#accBtnShort").textContent = ACC.user ? "Account" : "Sign in";
+  rememberWho();
+  const w = who();
+  $("#accBtnText").textContent = w ? whoLabel(w) : "Sign in / Create account";
+  $("#accBtnShort").textContent = w ? (w.name ? w.name.split(" ")[0].slice(0, 12) : "Account") : "Sign in";
   $("#hNote").innerHTML = ACC.user ? `Saved to your account (${esc(ACC.user.email)}) and on this device.` : `Saved on this device only. <a href="#account">Create a free account</a> to keep them on all your devices.`;
 }
-const accLine = () => ACC.user ? `Signed in as <strong>${esc(ACC.user.email)}</strong>. Your readings are saved to your account.` : `Optional: create a free account to keep your readings on all your devices.`;
+const accLine = () => ACC.user ? `Signed in as <strong>${esc(accName() || ACC.user.email)}</strong>. Your readings are saved to your account.` : `Optional: create a free account to keep your readings on all your devices.`;
+/* Who is signed in, remembered on the device so the app shows them straight away on every visit. */
+const accName = () => { const u = ACC.user; return u ? ((u.user_metadata && u.user_metadata.name) || "").trim() : ""; };
+const who = () => ACC.user ? { name: accName(), email: ACC.user.email } : (!ACC.ready ? store.get("ft.who", null) : null);
+const whoLabel = w => w ? (w.name || w.email) : "";
+function rememberWho() { if (ACC.user) store.set("ft.who", { name: accName(), email: ACC.user.email }); else if (ACC.ready && !ACC.off) store.set("ft.who", null); }
 function renderAccount() {
   let h;
+  const msg = ACC.msg ? `<p class="accmsg">${esc(ACC.msg)}</p>` : "";
   if (!ACC.ready) h = `<p>Loading…</p>`;
   else if (ACC.off) h = `<p>Sign-in is not available right now, so your readings are saved on this device only. Please try again later.</p>`;
-  else if (ACC.user) h = `<p>You are signed in as <strong>${esc(ACC.user.email)}</strong>.</p>
-    <p>Every reading you reveal is saved to your account. Sign in with the same email on your phone, tablet or computer and your reading history will be there.</p>
-    ${ACC.msg ? `<p class="accmsg">${esc(ACC.msg)}</p>` : ""}
-    <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><a class="reveal small" href="#history">See my readings</a><button class="secondary small" type="button" id="accOut">Sign out</button></div>`;
-  else if (ACC.sent) h = `<p>We sent a sign-in link to <strong>${esc(ACC.sent)}</strong>.</p>
-    <p>Open that email on this device and tap the link to finish. It can take a minute to arrive, so check your spam folder too.</p>
+  else if (ACC.user && !accName()) h = `<p>You are signed in as <strong>${esc(ACC.user.email)}</strong>.</p>
+    <form class="accform" id="accNameForm">
+      <label for="accNameNew">What should the fairies call you?</label>
+      <input type="text" id="accNameNew" required maxlength="40" autocomplete="name" placeholder="Your name" value="${esc(ACC.pendingName || "")}">
+      <button class="reveal small" type="submit"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Saving…" : "Save my name"}</button>
+    </form>${msg}`;
+  else if (ACC.user) h = `<p>Hello, <strong>${esc(accName())}</strong>! You are signed in with <strong>${esc(ACC.user.email)}</strong>.</p>
+    <p>You stay signed in on this device until you tap Sign out. Every reading you reveal is saved to your account, so sign in with the same email on your phone, tablet or computer and your reading history will be there.</p>
+    ${msg}
+    <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><a class="reveal small" href="#history">See my readings</a><button class="secondary small" type="button" id="accRename">Change my name</button><button class="secondary small" type="button" id="accOut">Sign out</button></div>`;
+  else if (ACC.sent) h = `<p>We emailed a sign-in code to <strong>${esc(ACC.sent)}</strong>.</p>
+    <form class="accform" id="accCodeForm">
+      <label for="accCode">Type the code from the email</label>
+      <input type="text" id="accCode" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" placeholder="123456">
+      <button class="reveal small" type="submit"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Checking…" : "Sign in"}</button>
+    </form>
+    <p class="hint" style="margin-top:12px">Or tap the link in the email. It can take a minute to arrive, so check your spam folder too.</p>
+    ${msg}
     <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><button class="secondary small" type="button" id="accAgain">Use a different email</button></div>`;
-  else h = `<p>An account is <strong>optional</strong>. Without one, your readings are saved on this device only.</p>
-    <p>With a free account, your readings are saved to your account so you can see them on any phone or computer. There is no password: just enter your email and we send you a link to sign in. The same link creates your account the first time.</p>
+  else {
+    const create = ACC.mode !== "signin";
+    h = `<div class="acctabs" role="tablist"><button type="button" role="tab" data-accmode="create" aria-selected="${create}">Create account</button><button type="button" role="tab" data-accmode="signin" aria-selected="${!create}">Sign in</button></div>
+    <p>${create ? "An account is <strong>optional</strong>. With one, your readings are saved to your account so you can see them on any phone or computer. There is no password: we email you a code to sign in." : "Welcome back! Enter your email and we will send you a code to sign in. There is no password."}</p>
     <form class="accform" id="accForm">
+      ${create ? `<label for="accName">Your name</label><input type="text" id="accName" required maxlength="40" autocomplete="name" placeholder="Your name">` : ""}
       <label for="accEmail">Your email</label>
       <input type="email" id="accEmail" required autocomplete="email" inputmode="email" placeholder="you@example.com">
-      <button class="reveal small" type="submit"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Sending…" : "Email me a sign-in link"}</button>
-    </form>
-    ${ACC.msg ? `<p class="accmsg">${esc(ACC.msg)}</p>` : ""}`;
+      <button class="reveal small" type="submit"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Sending…" : create ? "Create my account" : "Email me a sign-in code"}</button>
+    </form>${msg}`;
+  }
   $("#accBody").innerHTML = h;
 }
-async function accSend(email) {
+async function accSend(email, name) {
   if (!ACC.sb || ACC.busy) return;
-  ACC.busy = true; ACC.msg = ""; renderAccount();
-  const { error } = await ACC.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/", shouldCreateUser: true } });
+  ACC.busy = true; ACC.msg = ""; ACC.pendingName = name || ""; renderAccount();
+  const options = { emailRedirectTo: location.origin + "/", shouldCreateUser: true };
+  if (name) options.data = { name };
+  const { error } = await ACC.sb.auth.signInWithOtp({ email, options });
   ACC.busy = false;
-  if (error) ACC.msg = /rate|seconds/i.test(error.message) ? "Please wait a minute before asking for another link." : "That did not work: " + error.message;
+  if (error) ACC.msg = /rate|seconds/i.test(error.message) ? "Please wait a minute before asking for another code." : "That did not work: " + error.message;
   else ACC.sent = email;
   renderAccount();
 }
-async function accOut() { if (ACC.sb) await ACC.sb.auth.signOut(); ACC.user = null; ACC.sent = ""; ACC.msg = ""; accRefresh(); }
+async function accVerify(code) {
+  if (!ACC.sb || ACC.busy || !ACC.sent) return;
+  ACC.busy = true; ACC.msg = ""; renderAccount();
+  const { error } = await ACC.sb.auth.verifyOtp({ email: ACC.sent, token: code, type: "email" });
+  ACC.busy = false;
+  if (error) ACC.msg = /expired|invalid/i.test(error.message) ? "That code did not work or has expired. Check it, or ask for a new one." : "That did not work: " + error.message;
+  else { ACC.sent = ""; if (location.hash !== "#account") location.hash = "#account"; }
+  accRefresh();
+}
+async function accSetName(name) {
+  if (!ACC.sb || ACC.busy || !name) return;
+  ACC.busy = true; ACC.msg = ""; renderAccount();
+  const { data, error } = await ACC.sb.auth.updateUser({ data: { name } });
+  ACC.busy = false;
+  if (error) ACC.msg = "Could not save your name: " + error.message;
+  else { if (data && data.user) ACC.user = data.user; ACC.pendingName = ""; ACC.renaming = false; }
+  accRefresh();
+}
+async function accOut() { if (ACC.sb) await ACC.sb.auth.signOut(); ACC.user = null; ACC.sent = ""; ACC.msg = ""; store.set("ft.who", null); accRefresh(); }
 
 /* Upload one reading (or a deletion) to the signed-in account. */
 const rowOf = (e, del) => ({ user_id: ACC.user.id, id: e.id, ts: e.ts, k: e.k, d: e.d, deleted: !!del });
@@ -2549,12 +2598,19 @@ function start() {
   $("#date").addEventListener("input", e => { state.date = e.target.value; save(); });
   $("#newReading").onclick = () => { state = blank(state.sp); save(); renderAll(); $("#client").focus(); };
   // Account
-  $("#accBody").addEventListener("submit", e => { if (e.target.id !== "accForm") return; e.preventDefault(); const v = $("#accEmail").value.trim(); if (v) accSend(v); });
+  $("#accBody").addEventListener("submit", e => {
+    const id = e.target.id; if (!/^acc/.test(id)) return; e.preventDefault();
+    if (id === "accForm") { const v = $("#accEmail").value.trim(), n = $("#accName") ? $("#accName").value.trim() : ""; if (v) accSend(v, n); }
+    if (id === "accCodeForm") { const c = $("#accCode").value.replace(/\D/g, ""); if (c) accVerify(c); }
+    if (id === "accNameForm") { const n = $("#accNameNew").value.trim(); if (n) accSetName(n); }
+  });
   $("#accBody").addEventListener("click", e => {
     if (e.target.closest("#accOut")) accOut();
     if (e.target.closest("#accAgain")) { ACC.sent = ""; ACC.msg = ""; renderAccount(); }
+    const m = e.target.closest("[data-accmode]"); if (m) { ACC.mode = m.dataset.accmode; ACC.msg = ""; renderAccount(); }
+    if (e.target.closest("#accRename")) { ACC.pendingName = accName(); ACC.user.user_metadata = Object.assign({}, ACC.user.user_metadata, { name: "" }); renderAccount(); }
   });
-  accInit();
+  accInit(); accRefresh();
   // Welcome screen and floating fairies
   $("#wBtns").addEventListener("click", e => {
     if (e.target.closest("[data-wsign]")) { closeWelcome(); location.hash = "#account"; }

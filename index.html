@@ -61,7 +61,7 @@ body {
 }
 .printfoot { display: none; }
 #stars { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
-.wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding-block: 0 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding-block: 0 calc(112px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 h1, h2, h3 { font-family: var(--font-head); font-weight: 400; text-wrap: balance; margin: 0; letter-spacing: .01em; }
 .reveal, .slot .pos, .fslot .lbl, .tcard .num, .tcard .nm, .pickcard .pname, .slot .cname, .qitem .cname, .fslot .nm, .sheet .spread figcaption { font-variation-settings: "SOFT" 100, "WONK" 1; font-weight: 700; }
 .intro p, .fsay p, .fadv, .fentry .fv, .fq, .entry .reader, .slot .pos small, .deck-head .for { font-variation-settings: "SOFT" 100; }
@@ -520,27 +520,64 @@ a.reveal, a.secondary { display: inline-block; text-decoration: none; }
 #fRead > *, .fslots { scroll-margin-top: 210px; }
 @media (min-width: 641px) { #fRead > *, .fslots { scroll-margin-top: 140px; } }
 #fChoose .splist { margin-top: 18px; }
-/* welcome screen */
-.welcome { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); background: radial-gradient(90% 60% at 50% 30%, #3D9BF7 0%, rgba(61,155,247,0) 70%), var(--royal); overflow-y: auto; }
-.welcome[hidden] { display: none; }
-.wcard { width: min(720px, 100%); display: grid; gap: 18px; justify-items: center; animation: rise .5s ease-out both; }
-.wcard img { width: 100%; height: auto; border-radius: 22px; background: #fff; border: 3px solid var(--cream); box-shadow: 0 0 0 6px var(--pink), 0 20px 50px rgba(3,20,54,.5); }
-.wbtns { display: grid; gap: 12px; width: min(380px, 100%); justify-items: stretch; text-align: center; }
-.wbtns .reveal { width: 100%; font-size: 1rem; }
-.wsign { border: none; cursor: pointer; padding: 14px 24px; border-radius: 999px; background: var(--pink); color: var(--navy); font-weight: 700; font-size: 1.05rem; box-shadow: 0 3px 0 #C2569A; }
-.wsign:hover { background: #FF9BD3; }
-.wwho { margin: 0; color: var(--cream); }
-/* floating fairies */
-/* behind the page content so they never cover words or buttons, in front of the starry background */
-.ffloat { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.ff { position: absolute; left: 0; top: 0; width: 58px; margin: -36px 0 0 -29px; will-change: transform; }
-.ff img { display: block; width: 100%; height: auto; filter: drop-shadow(0 4px 8px rgba(3,20,54,.35)); animation: ffbob 3.2s ease-in-out infinite; animation-delay: inherit; }
-.ff.left img { transform: scaleX(-1); animation-name: ffbobl; }
-@keyframes ffbob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-10px) rotate(3deg); } }
-@keyframes ffbobl { 0%, 100% { transform: scaleX(-1) translateY(0) rotate(-3deg); } 50% { transform: scaleX(-1) translateY(-10px) rotate(3deg); } }
-@media (min-width: 700px) { .ff { width: 92px; margin: -56px 0 0 -46px; } }
-@media (prefers-reduced-motion: reduce) { .ff img { animation: none; } }
-body.client .ffloat { display: none; }
+/* home title in the header (home page only) */
+.hometitle { display: none; text-align: center; width: 100%; }
+.hometitle h2 { font-size: clamp(1.45rem, 6.4vw, 2.1rem); color: var(--cream); text-shadow: 2px 2px 0 var(--navy); line-height: 1.15; }
+.hometitle p { margin: 2px 0 0; color: var(--yellow); font-family: var(--font-script); font-style: italic; font-size: 1.05rem; }
+body.onhome .brand, body.onhome .accbtn { display: none; }
+body.onhome .hometitle { display: block; }
+/* home: search bar */
+.home { max-width: 760px; }
+.hsearch { display: flex; align-items: center; gap: 10px; margin: 16px 0 0; padding: 0 16px; height: 50px; border-radius: 14px; background: var(--cream); color: var(--navy); box-shadow: 0 3px 0 rgba(8,36,87,.5); }
+.hsearch svg { width: 20px; height: 20px; flex: none; opacity: .75; }
+.hsearch input { flex: 1; min-width: 0; border: none; background: none; outline: none; color: var(--navy); font-size: 1rem; height: 100%; }
+.hsearch input::placeholder { color: #5B6E95; }
+.hsearch:focus-within { box-shadow: 0 0 0 3px var(--yellow), 0 3px 0 rgba(8,36,87,.5); }
+.hresults { margin-top: 8px; background: var(--navy); border: 1px solid var(--line); border-radius: 14px; padding: 6px; display: grid; gap: 2px; max-height: 60vh; overflow-y: auto; }
+.hres { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; text-align: left; border: none; background: none; color: var(--cream); padding: 10px; border-radius: 10px; cursor: pointer; text-decoration: none; }
+.hres:hover, .hres:focus-visible { background: var(--navy-3); }
+.hres img { grid-row: span 3; width: 40px; height: 60px; object-fit: cover; border-radius: 5px; }
+.hres > span { grid-column: 2; }
+.rkind { font-size: .7rem; text-transform: uppercase; letter-spacing: .12em; color: var(--yellow); font-weight: 700; }
+.rname { font-weight: 700; }
+.rsub { font-size: .88rem; color: var(--muted); }
+.rmore { margin: 8px 10px; color: var(--muted); font-size: .9rem; }
+/* home: banner */
+.hbanner { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin: 18px calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 0; padding: 22px max(16px, env(safe-area-inset-left, 0px)) 0; background: var(--cream); color: var(--navy); text-decoration: none; overflow: hidden; border-block: 3px solid var(--pink); }
+@media (min-width: 792px) { .hbanner { margin-inline: 0; border: 3px solid var(--pink); border-radius: 18px; } }
+.hbtext { display: grid; gap: 6px; padding-bottom: 18px; }
+.hbtop { color: #D63F92; font-weight: 700; font-size: .9rem; }
+.hbbig { font-family: var(--font-head); font-size: clamp(1.55rem, 7.4vw, 2.6rem); line-height: 1.05; color: var(--navy); }
+.hbsub { font-size: .95rem; color: #33477A; max-width: 30ch; }
+.hbfan { position: relative; width: clamp(118px, 34vw, 210px); height: clamp(130px, 38vw, 220px); }
+.hbfan img { position: absolute; left: 50%; bottom: -8px; width: 58%; height: auto; border-radius: 8px; transform-origin: 50% 100%; box-shadow: 0 6px 16px rgba(8,36,87,.35); border: 2px solid #fff; }
+.hbfan img:nth-child(1) { transform: translateX(-50%) rotate(-16deg); }
+.hbfan img:nth-child(2) { transform: translateX(-50%) translateY(-8px); z-index: 1; }
+.hbfan img:nth-child(3) { transform: translateX(-50%) rotate(16deg); }
+.hbstrip { grid-column: 1 / -1; position: relative; z-index: 2; display: flex; justify-content: space-between; gap: 10px; margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 9px max(16px, env(safe-area-inset-left, 0px)); background: repeating-linear-gradient(135deg, var(--pink) 0 14px, #FF9BD3 14px 28px); color: var(--navy); font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: clamp(.82rem, 3.6vw, 1.05rem); white-space: nowrap; }
+/* home: picture tiles */
+.htiles { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 12px; margin-top: 22px; }
+@media (min-width: 700px) { .htiles { grid-template-columns: repeat(3, 1fr); } }
+.htile { display: grid; gap: 8px; text-decoration: none; color: var(--cream); background: none; border: none; padding: 0; text-align: left; cursor: pointer; }
+.htimg { display: block; aspect-ratio: 1 / .74; border-radius: 14px; overflow: hidden; border: 2px solid var(--cream); box-shadow: 0 4px 0 var(--navy); background: var(--navy); }
+.htimg img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%; display: block; transition: transform .3s; }
+.htile:hover .htimg img { transform: scale(1.04); }
+.htlabel { padding-left: 4px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: .92rem; }
+#hLearn { scroll-margin-top: 140px; margin-top: 28px; }
+/* floating bottom tab bar */
+.tabbar { position: fixed; z-index: 15; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(560px, calc(100% - 24px)); display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 6px; border-radius: 999px; background: rgba(8,36,87,.8); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); border: 1px solid rgba(251,233,207,.35); box-shadow: 0 10px 30px rgba(3,20,54,.55); }
+.tabbar a { display: grid; justify-items: center; gap: 2px; padding: 7px 2px 6px; border-radius: 999px; color: var(--cream); text-decoration: none; font-size: .72rem; font-weight: 700; white-space: nowrap; overflow: hidden; }
+.tabbar svg { width: 24px; height: 24px; }
+.tabbar a[aria-current="page"] { background: var(--yellow); color: var(--navy); }
+.tabbar span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+body.client .tabbar { display: none; }
+/* card details from search */
+.cinfo { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: start; }
+.cinfo img { width: 100%; height: auto; border-radius: 10px; border: 2px solid var(--cream); }
+.cinfo h4 { margin: 12px 0 2px; font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-size: 1rem; color: var(--yellow); }
+.cinfo h3 { font-size: 1.6rem; color: var(--cream); }
+.hsearch input::-webkit-search-cancel-button { filter: invert(.6); }
+.cinfo p { margin: 0; }
 /* premium lock */
 .spcard.locked { opacity: .78; }
 .spcard.locked .sdiag rect { stroke: var(--muted); }
@@ -587,13 +624,6 @@ body.client .ffloat { display: none; }
 </style>
 
 <canvas id="stars" aria-hidden="true"></canvas>
-<div class="ffloat noprint" id="fFloat" aria-hidden="true"></div>
-<div class="welcome noprint" id="welcome" role="dialog" aria-modal="true" aria-label="Welcome to Fairies Tell" hidden>
-  <div class="wcard">
-    <img src="/icons/welcome.webp" alt="Welcome to Fairies Tell. Tarot for fun and guidance." width="1400" height="700">
-    <div class="wbtns" id="wBtns"></div>
-  </div>
-</div>
 <div class="printfoot">© FairiesTell.com</div>
 <div class="wrap">
   <header class="topbar">
@@ -603,11 +633,7 @@ body.client .ffloat { display: none; }
         <h1 id="appName">Fairies Tell</h1>
       </a>
       <a class="accbtn" href="#account" id="accBtn"><span class="accico" aria-hidden="true">☺</span><span id="accBtnText">Sign in / Create account</span><span class="accshort" id="accBtnShort">Sign in</span></a>
-      <nav class="modes" aria-label="Reading type">
-        <a href="#fairy" data-view="fairy">✧ Fairy Reading</a>
-        <a href="#spread" data-view="spread">In Person Reading</a>
-        <a href="#questions" data-view="questions">Questions</a>
-      </nav>
+      <div class="hometitle"><h2>Welcome to Fairies Tell</h2><p>Tarot for fun &amp; guidance</p></div>
     </div>
   </header>
 
@@ -621,25 +647,22 @@ body.client .ffloat { display: none; }
   <!-- HOME -->
   <section data-section="home" hidden>
     <div class="home">
-      <div class="hero">
-        <img src="/icons/icon-512.png" alt="" width="132" height="132">
-        <h2>Welcome to Fairies Tell</h2>
-        <p>Tarot readings with a little fairy magic. Pick how you would like to start.</p>
+      <div class="hsearch" role="search">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input type="search" id="hSearch" placeholder="Search cards, spreads or questions" aria-label="Search cards, spreads or questions" autocomplete="off" enterkeyhint="search">
       </div>
-      <div class="hways">
-        <a class="hway" href="#fairy"><span class="hico" aria-hidden="true">✧</span><span class="hwtext"><span class="hwname">Fairy Reading</span><span class="hwfor">Do a reading for yourself</span><span class="hwhow">Choose one of 9 spreads. The fairies shuffle and cut the deck, you pick your cards from the fan, and they read them to you one card at a time. Then ask them your own questions.</span></span><span class="hgo" aria-hidden="true">›</span></a>
-        <a class="hway" href="#spread"><span class="hico" aria-hidden="true">☾</span><span class="hwtext"><span class="hwname">In Person Reading</span><span class="hwfor">Reading for someone with a real deck</span><span class="hwhow">Tap in the three cards you drew for Past, Present and Future, and get a full written reading with a QR code to keep it.</span></span><span class="hgo" aria-hidden="true">›</span></a>
-        <a class="hway" href="#questions"><span class="hico" aria-hidden="true">?</span><span class="hwtext"><span class="hwname">Questions</span><span class="hwfor">Ask about love, money, work and more</span><span class="hwhow">Pick the questions, choose the card drawn for each one, and read the answers.</span></span><span class="hgo" aria-hidden="true">›</span></a>
-      </div>
-      <div class="sheet hhist">
-        <h3><span class="hico" aria-hidden="true">✎</span>My reading history</h3>
-        <div id="homeHist"></div>
-      </div>
-      <div class="sheet hacc">
-        <h3><span class="hico" aria-hidden="true">☺</span>My account</h3>
-        <div id="homeAcc"></div>
-      </div>
-      <div class="sheet hlearn">
+      <div class="hresults" id="hResults" hidden></div>
+      <a class="hbanner" href="#fairy">
+        <span class="hbtext">
+          <span class="hbtop">Free for everyone</span>
+          <span class="hbbig">Let the fairies read your cards</span>
+          <span class="hbsub">Shuffle, cut and pick your own cards from the deck.</span>
+        </span>
+        <span class="hbfan" aria-hidden="true"><img src="/cards/the-moon.webp" alt="" width="480" height="720"><img src="/cards/the-star.webp" alt="" width="480" height="720"><img src="/cards/the-sun.webp" alt="" width="480" height="720"></span>
+        <span class="hbstrip"><span>✦ Start reading</span><span>3 free spreads ✦</span></span>
+      </a>
+      <div class="htiles" id="hTiles"></div>
+      <div class="sheet hlearn" id="hLearn">
         <h3>New to tarot?</h3>
         <p>A tarot deck has 78 cards, and each one has its own meaning. Where a card lands in a spread (for example Past, Present or Future) tells you which part of your life it is speaking about.</p>
         <p>A card that comes out <strong>upright</strong> shows its energy flowing freely. A card that comes out <strong>upside down</strong> (reversed) shows that energy blocked, delayed or turned inward.</p>
@@ -765,6 +788,19 @@ body.client .ffloat { display: none; }
 
 </div>
 
+<nav class="tabbar noprint" aria-label="Main">
+  <a href="#home" data-view="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h4.5v-5.5h4v5.5h4.5V10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Home</span></a>
+  <a href="#fairy" data-view="fairy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="currentColor"/></svg><span>Fairy</span></a>
+  <a href="#spread" data-view="spread"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="6" height="9.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="9" y="4" width="6" height="9.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="15.5" y="6" width="6" height="9.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 20h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>In Person</span></a>
+  <a href="#questions" data-view="questions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.9v.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.1" fill="currentColor"/></svg><span>Questions</span></a>
+  <a href="#account" data-view="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6.3 18.2c1.3-2.2 3.3-3.2 5.7-3.2s4.4 1 5.7 3.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span id="tabAcc">Account</span></a>
+</nav>
+<div class="overlay" id="cardInfo" hidden>
+  <div class="deck spinfo" role="dialog" aria-modal="true" aria-labelledby="cardInfoTitle">
+    <div class="deck-head"><h3>About this card</h3><button class="x" type="button" id="cardInfoClose" aria-label="Close">✕</button></div>
+    <div class="spinfo-body" id="cardInfoBody"></div>
+  </div>
+</div>
 <div class="overlay" id="spInfo" hidden>
   <div class="deck spinfo" role="dialog" aria-modal="true" aria-labelledby="spInfoTitle">
     <div class="deck-head"><h3>About this spread</h3><button class="x" type="button" id="spInfoClose" aria-label="Close">✕</button></div>
@@ -1331,44 +1367,7 @@ async function accInit() {
   } catch (e) { ACC.off = true; }
   ACC.ready = true; accRefresh();
 }
-/* ---------- Welcome screen, shown every time the app is opened ---------- */
-function renderWelcome() {
-  const w = who();
-  $("#wBtns").innerHTML = w
-    ? `<p class="wwho">Welcome back, <strong>${esc(whoLabel(w))}</strong></p><button class="reveal" type="button" data-wgo>✦ Continue ✦</button>`
-    : `<button class="wsign" type="button" data-wsign>Sign in / Create account</button><button class="reveal" type="button" data-wgo>Continue as guest</button>`;
-}
-function openWelcome() { renderWelcome(); $("#welcome").hidden = false; document.body.style.overflow = "hidden"; }
-function closeWelcome() { $("#welcome").hidden = true; document.body.style.overflow = ""; }
-/* ---------- Andrew's fairies floating around the app ---------- */
-const FAIRY_ART = [1, 2, 3, 4, 5, 6].map(n => `/fairies/fairy-${n}.webp`);
-function floatFairies() {
-  const host = $("#fFloat");
-  const count = innerWidth < 700 ? 3 : 5;
-  const picks = FAIRY_ART.slice().sort(() => Math.random() - .5).slice(0, count);
-  host.innerHTML = picks.map(src => `<span class="ff"><img src="${src}" alt="" decoding="async"></span>`).join("");
-  /* Each fairy keeps to its own band of the screen and drifts between the left and right edges, so they never bunch up. */
-  const spots = (n, left) => { const W = innerWidth, H = innerHeight, band = (H * .78) / count;
-    return [left ? 34 + Math.random() * W * .14 : W - 34 - Math.random() * W * .14, H * .2 + band * n + Math.random() * band * .8]; };
-  [...host.children].forEach((el, n) => {
-    let left = n % 2 === 0, [x, y] = spots(n, left);
-    el.style.transform = `translate(${x}px, ${y}px)`;
-    el.style.animationDelay = (-n * 1.3) + "s";
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const fly = () => {
-      if (Math.random() < .35) left = !left;
-      const [nx, ny] = spots(n, left), dur = 7 + Math.random() * 6;
-      el.classList.toggle("left", nx < x);
-      el.style.transition = `transform ${dur}s ease-in-out`;
-      el.style.transform = `translate(${nx}px, ${ny}px)`;
-      x = nx; y = ny;
-      el._t = setTimeout(fly, dur * 1000 + Math.random() * 1500);
-    };
-    el._t = setTimeout(fly, 400 + n * 900);
-  });
-}
 function accRefresh() {
-  if (!$("#welcome").hidden) renderWelcome();
   if (!$("[data-section=account]").hidden) renderAccount();
   if (!$("[data-section=home]").hidden) renderHome();
   if (!$("[data-section=history]").hidden) renderHistory();
@@ -1376,6 +1375,7 @@ function accRefresh() {
   const w = who();
   $("#accBtnText").textContent = w ? whoLabel(w) : "Sign in / Create account";
   $("#accBtnShort").textContent = w ? (w.name ? w.name.split(" ")[0].slice(0, 12) : "Account") : "Sign in";
+  $("#tabAcc").textContent = w && w.name ? w.name.split(" ")[0].slice(0, 10) : "Account";
   $("#hNote").innerHTML = ACC.user ? `Saved to your account (${esc(ACC.user.email)}) and on this device.` : `Saved on this device only. <a href="#account">Create a free account</a> to keep them on all your devices.`;
 }
 const accLine = () => ACC.user ? `Signed in as <strong>${esc(accName() || ACC.user.email)}</strong>. Your readings are saved to your account.` : `Optional: create a free account to keep your readings on all your devices.`;
@@ -1480,13 +1480,45 @@ async function cloudSync() {
 /* =========================================================
    HOME
    ========================================================= */
+const HOME_TILES = [
+  ["#fairy", "the-star", "Fairy Reading"],
+  ["#spread", "the-magician", "In Person Reading"],
+  ["#questions", "the-high-priestess", "Questions"],
+  ["#history", "wheel-of-fortune", "My Readings"],
+  ["#account", "the-sun", "My Account"],
+  ["learn", "the-fool", "New to Tarot?"]
+];
 function renderHome() {
-  const h = hist();
-  $("#homeAcc").innerHTML = `<p class="hcount">${accLine()}</p><div class="actions" style="margin:12px 0 0"><a class="secondary" href="#account">${ACC.user ? "My account" : "Create a free account or sign in"}</a></div>`;
-  $("#homeHist").innerHTML = h.length
-    ? `<p class="hcount">You have <strong>${h.length}</strong> saved reading${h.length > 1 ? "s" : ""}. Here are your latest:</p>${h.slice(0, 3).map(entryRow).join("")}<div class="actions" style="margin:16px 0 0"><a class="reveal small" href="#history">See all my readings</a></div>`
-    : `<p class="hcount">Every reading you reveal is saved here automatically, with the date and time, so you can look back at it any time.</p><div class="actions" style="margin:16px 0 0"><a class="secondary" href="#history">Open my reading history</a></div>`;
+  const n = hist().length;
+  $("#hTiles").innerHTML = HOME_TILES.map(([go, card, label]) => {
+    const extra = go === "#history" && n ? ` (${n})` : go === "#account" && ACC.user ? `: ${whoLabel(who())}` : "";
+    const inner = `<span class="htimg"><img src="/cards/${card}.webp" alt="" width="480" height="720" loading="lazy" decoding="async"></span><span class="htlabel">${esc(label + extra)}</span>`;
+    return go === "learn" ? `<button type="button" class="htile" data-learn>${inner}</button>` : `<a class="htile" href="${go}">${inner}</a>`;
+  }).join("");
 }
+/* Home search: cards, spreads and questions */
+function homeSearch(q) {
+  const box = $("#hResults"); q = q.trim().toLowerCase();
+  if (q.length < 2) { box.hidden = true; box.innerHTML = ""; return; }
+  const words = q.split(/\s+/), hit = t => words.every(w => t.toLowerCase().includes(w));
+  const res = [];
+  SPREADS.forEach(sp => { if (hit(sp.name + " " + sp.short)) res.push(`<button type="button" class="hres" data-rsp="${sp.id}"><span class="rkind">Spread</span><span class="rname">${esc(sp.name)}</span><span class="rsub">${esc(sp.short)}</span></button>`); });
+  CARDS.forEach((c, i) => { if (hit(c.name + " " + c.k)) res.push(`<button type="button" class="hres" data-rcard="${i}"><img src="/cards/${c.id}.webp" alt="" width="480" height="720" loading="lazy"><span class="rkind">Card</span><span class="rname">${esc(c.name)}</span><span class="rsub">${esc(c.k)}</span></button>`); });
+  QUESTIONS.forEach(qq => { if (hit(qq[1] + " " + CATS[qq[0]])) res.push(`<a class="hres" href="#questions"><span class="rkind">Question · ${esc(CATS[qq[0]])}</span><span class="rname">${esc(qq[1])}</span></a>`); });
+  box.innerHTML = res.length ? res.slice(0, 12).join("") + (res.length > 12 ? `<p class="rmore">${res.length - 12} more. Type a little more to narrow it down.</p>` : "") : `<p class="rmore">Nothing found for “${esc(q)}”. Try a card name like “star” or a word like “love”.</p>`;
+  box.hidden = false;
+}
+let cardInfoFocus = null;
+function openCardInfo(i) {
+  const c = CARDS[i]; cardInfoFocus = document.activeElement;
+  $("#cardInfoBody").innerHTML = `<div class="cinfo"><img src="/cards/${c.id}.webp" alt="${esc(c.name)}" width="480" height="720"><div>
+    <div class="eyebrow">${esc(c.group)}</div><h3 id="cardInfoTitle">${esc(c.name)}</h3>
+    <h4>Upright: ${esc(c.k)}</h4><p>${esc(c.u)}</p>
+    <h4>Reversed: ${esc(c.rk)}</h4><p>${esc(c.r)}</p></div></div>`;
+  $("#cardInfo").hidden = false; document.body.style.overflow = "hidden";
+  setTimeout(() => $("#cardInfoClose").focus(), 30);
+}
+function closeCardInfo() { $("#cardInfo").hidden = true; document.body.style.overflow = ""; if (cardInfoFocus && document.contains(cardInfoFocus)) cardInfoFocus.focus(); }
 
 /* =========================================================
    SPREAD PICKER + SUMMARY BEFORE STARTING
@@ -1726,7 +1758,8 @@ function show(hash) {
   if (view === "home") renderHome();
   if (view === "account") renderAccount();
   document.querySelectorAll("[data-section]").forEach(s => s.hidden = s.dataset.section !== sec);
-  document.querySelectorAll(".modes a").forEach(a => { if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  document.body.classList.toggle("onhome", sec === "home");
+  document.querySelectorAll(".tabbar a").forEach(a => { if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   $("#session").hidden = !(sec === "spread" || sec === "questions");
   fairyShow(view === "fairy");
   if (curView !== null && curView !== sec + "/" + (arg || "")) scrollTo(0, 0);
@@ -2611,15 +2644,17 @@ function start() {
     if (e.target.closest("#accRename")) { ACC.pendingName = accName(); ACC.user.user_metadata = Object.assign({}, ACC.user.user_metadata, { name: "" }); renderAccount(); }
   });
   accInit(); accRefresh();
-  // Welcome screen and floating fairies
-  $("#wBtns").addEventListener("click", e => {
-    if (e.target.closest("[data-wsign]")) { closeWelcome(); location.hash = "#account"; }
-    if (e.target.closest("[data-wgo]")) closeWelcome();
+  // Home: search, tiles, card details
+  $("#hSearch").addEventListener("input", e => homeSearch(e.target.value));
+  $("#hResults").addEventListener("click", e => {
+    const sp = e.target.closest("[data-rsp]"), cd = e.target.closest("[data-rcard]");
+    if (sp) openSpreadInfo(sp.dataset.rsp);
+    if (cd) openCardInfo(+cd.dataset.rcard);
   });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#welcome").hidden) closeWelcome(); });
-  if (!document.body.classList.contains("client") && !/access_token|type=magiclink/.test(location.hash)) openWelcome();
-  floatFairies();
-  let rsz = 0; addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { [...$("#fFloat").children].forEach(el => clearTimeout(el._t)); floatFairies(); }, 400); });
+  $("#hTiles").addEventListener("click", e => { if (e.target.closest("[data-learn]")) $("#hLearn").scrollIntoView({ behavior: "smooth", block: "start" }); });
+  $("#cardInfoClose").onclick = closeCardInfo;
+  $("#cardInfo").addEventListener("click", e => { if (e.target.id === "cardInfo") closeCardInfo(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#cardInfo").hidden) closeCardInfo(); });
   // Home, history and spread picker
   $("#hFilter").addEventListener("click", e => { const b = e.target.closest("[data-hk]"); if (!b) return; histFilter = b.dataset.hk; renderHistory(); });
   $("#hItem").addEventListener("click", e => {

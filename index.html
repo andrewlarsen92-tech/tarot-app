@@ -494,6 +494,15 @@ a.reveal, a.secondary { display: inline-block; text-decoration: none; }
 .spinfo-body ol { margin: 0; padding-left: 22px; }
 .spinfo-body .sppos li { margin-bottom: 4px; }
 .spinfo .deck-foot { justify-content: space-between; flex-wrap: nowrap; }
+.hnote a { color: var(--yellow); }
+.accsheet { max-width: 620px; margin: 22px auto 0; }
+.accsheet p { color: var(--cream); margin: 0 0 10px; }
+.accform { display: grid; gap: 8px; margin-top: 14px; }
+.accform label { font-weight: 700; color: var(--yellow); font-size: .9rem; letter-spacing: .06em; text-transform: uppercase; }
+.accform input { width: 100%; background: rgba(8,36,87,.62); border: 1.5px solid rgba(251,233,207,.32); color: var(--cream); border-radius: 10px; padding: 12px 14px; font-size: 1rem; }
+.accform input:focus { outline: none; border-color: var(--yellow); box-shadow: 0 0 0 3px var(--gold-glow); }
+.accform .reveal { justify-self: start; margin-top: 4px; }
+.accmsg { color: var(--pink) !important; font-weight: 700; }
 /* the reader's table for any size of spread */
 .table { grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); row-gap: 26px; }
 .table.solo { max-width: 220px; }
@@ -568,6 +577,10 @@ a.reveal, a.secondary { display: inline-block; text-decoration: none; }
         <h3><span class="hico" aria-hidden="true">✎</span>My reading history</h3>
         <div id="homeHist"></div>
       </div>
+      <div class="sheet hacc">
+        <h3><span class="hico" aria-hidden="true">☺</span>My account</h3>
+        <div id="homeAcc"></div>
+      </div>
       <div class="sheet hlearn">
         <h3>New to tarot?</h3>
         <p>A tarot deck has 78 cards, and each one has its own meaning. Where a card lands in a spread (for example Past, Present or Future) tells you which part of your life it is speaking about.</p>
@@ -585,7 +598,16 @@ a.reveal, a.secondary { display: inline-block; text-decoration: none; }
     </div>
     <div class="hfilter" id="hFilter" role="toolbar" aria-label="Show readings by type"></div>
     <div id="hList"></div>
-    <p class="hnote">Saved on this device only.</p>
+    <p class="hnote" id="hNote">Saved on this device only.</p>
+  </section>
+
+  <!-- ACCOUNT (optional) -->
+  <section data-section="account" hidden>
+    <div class="intro">
+      <h2>My Account</h2>
+      <p>Keep your readings on all your devices.</p>
+    </div>
+    <div class="sheet accsheet" id="accBody"></div>
   </section>
   <section data-section="historyitem" hidden>
     <div class="hback"><a class="ghostlink" href="#history">‹ Back to my reading history</a></div>
@@ -1170,9 +1192,14 @@ function histPut(id, k, d) {
   if (at >= 0) { h[at].k = k; h[at].d = d; }
   else h.unshift({ id: id || newId(), ts: Date.now(), k, d });
   store.set(HKEY, h.slice(0, 300));
+  cloudPut(h[at >= 0 ? at : 0]);
   return at >= 0 ? id : h[0].id;
 }
-function histDel(id) { store.set(HKEY, hist().filter(e => e.id !== id)); }
+function histDel(id) {
+  const e = hist().find(x => x.id === id);
+  store.set(HKEY, hist().filter(x => x.id !== id));
+  if (e && ACC.user) cloudPut(e, true); else store.set("ft.deleted", store.get("ft.deleted", []).concat(id));
+}
 const KIND_ORDER = () => ["f"].concat(SPREADS.map(s => "s:" + s.id), ["q"]);
 function kindName(k) { return k === "f" ? "Fairy Readings" : k === "q" ? "Questions" : spreadById(k.slice(2)).name; }
 function kindIcon(k) { return k === "f" ? "✧" : k === "q" ? "?" : spreadById(k.slice(2)).icon; }
@@ -1222,10 +1249,103 @@ function renderHistoryItem(id) {
 }
 
 /* =========================================================
+   OPTIONAL ACCOUNT (Supabase, email sign-in link, no password)
+   Readings always save on the device. When signed in they also save to the
+   account, so they appear on every device the person signs in on.
+   ========================================================= */
+const ACC = { sb: null, user: null, ready: false, off: false, sent: "", busy: false, msg: "" };
+const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+async function accInit() {
+  try {
+    const r = await fetch("/api/config", { cache: "no-store" });
+    const cfg = r.ok ? await r.json() : {};
+    if (!cfg.url || !cfg.key) throw new Error("not set up");
+    await loadScript(SUPABASE_JS);
+    ACC.sb = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit" } });
+    ACC.sb.auth.onAuthStateChange((ev, session) => {
+      const was = ACC.user && ACC.user.id;
+      ACC.user = session ? session.user : null;
+      if (ACC.user && ACC.user.id !== was) { cloudSync(); if (/access_token|type=magiclink|type=signup/.test(location.hash) || ev === "SIGNED_IN" && /^#?$/.test(location.hash)) location.hash = "#account"; }
+      accRefresh();
+    });
+    const { data } = await ACC.sb.auth.getSession();
+    ACC.user = data.session ? data.session.user : null;
+    if (ACC.user) cloudSync();
+  } catch (e) { ACC.off = true; }
+  ACC.ready = true; accRefresh();
+}
+function accRefresh() {
+  if (!$("[data-section=account]").hidden) renderAccount();
+  if (!$("[data-section=home]").hidden) renderHome();
+  if (!$("[data-section=history]").hidden) renderHistory();
+  $("#hNote").innerHTML = ACC.user ? `Saved to your account (${esc(ACC.user.email)}) and on this device.` : `Saved on this device only. <a href="#account">Create a free account</a> to keep them on all your devices.`;
+}
+const accLine = () => ACC.user ? `Signed in as <strong>${esc(ACC.user.email)}</strong>. Your readings are saved to your account.` : `Optional: create a free account to keep your readings on all your devices.`;
+function renderAccount() {
+  let h;
+  if (!ACC.ready) h = `<p>Loading…</p>`;
+  else if (ACC.off) h = `<p>Accounts are not switched on yet. Your readings are still saved on this device.</p>`;
+  else if (ACC.user) h = `<p>You are signed in as <strong>${esc(ACC.user.email)}</strong>.</p>
+    <p>Every reading you reveal is saved to your account. Sign in with the same email on your phone, tablet or computer and your reading history will be there.</p>
+    ${ACC.msg ? `<p class="accmsg">${esc(ACC.msg)}</p>` : ""}
+    <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><a class="reveal small" href="#history">See my readings</a><button class="secondary small" type="button" id="accOut">Sign out</button></div>`;
+  else if (ACC.sent) h = `<p>We sent a sign-in link to <strong>${esc(ACC.sent)}</strong>.</p>
+    <p>Open that email on this device and tap the link to finish. It can take a minute to arrive, so check your spam folder too.</p>
+    <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><button class="secondary small" type="button" id="accAgain">Use a different email</button></div>`;
+  else h = `<p>An account is <strong>optional</strong>. Without one, your readings are saved on this device only.</p>
+    <p>With a free account, your readings are saved to your account so you can see them on any phone or computer. There is no password: just enter your email and we send you a link to sign in. The same link creates your account the first time.</p>
+    <form class="accform" id="accForm">
+      <label for="accEmail">Your email</label>
+      <input type="email" id="accEmail" required autocomplete="email" inputmode="email" placeholder="you@example.com">
+      <button class="reveal small" type="submit"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Sending…" : "Email me a sign-in link"}</button>
+    </form>
+    ${ACC.msg ? `<p class="accmsg">${esc(ACC.msg)}</p>` : ""}`;
+  $("#accBody").innerHTML = h;
+}
+async function accSend(email) {
+  if (!ACC.sb || ACC.busy) return;
+  ACC.busy = true; ACC.msg = ""; renderAccount();
+  const { error } = await ACC.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/", shouldCreateUser: true } });
+  ACC.busy = false;
+  if (error) ACC.msg = /rate|seconds/i.test(error.message) ? "Please wait a minute before asking for another link." : "That did not work: " + error.message;
+  else ACC.sent = email;
+  renderAccount();
+}
+async function accOut() { if (ACC.sb) await ACC.sb.auth.signOut(); ACC.user = null; ACC.sent = ""; ACC.msg = ""; accRefresh(); }
+
+/* Upload one reading (or a deletion) to the signed-in account. */
+const rowOf = (e, del) => ({ user_id: ACC.user.id, id: e.id, ts: e.ts, k: e.k, d: e.d, deleted: !!del });
+function cloudPut(e, del) {
+  if (!ACC.sb || !ACC.user) return;
+  ACC.sb.from("readings").upsert(rowOf(e, del)).then(({ error }) => { if (error) console.warn("Could not save reading to account", error.message); });
+}
+/* Merge the account's readings with this device's, both ways. */
+async function cloudSync() {
+  if (!ACC.sb || !ACC.user) return;
+  const { data, error } = await ACC.sb.from("readings").select("id, ts, k, d, deleted").limit(1000);
+  if (error) { ACC.msg = "Could not load your saved readings right now. They will sync next time."; accRefresh(); return; }
+  const remote = new Map(data.map(r => [r.id, r]));
+  const gone = new Set(store.get("ft.deleted", []));
+  const local = hist().filter(e => !gone.has(e.id) && !(remote.get(e.id) || {}).deleted);
+  const ups = local.filter(e => !remote.has(e.id)).map(e => rowOf(e))
+    .concat([...gone].filter(id => remote.has(id) && !remote.get(id).deleted).map(id => rowOf(remote.get(id), true)));
+  if (ups.length) { const r = await ACC.sb.from("readings").upsert(ups); if (r.error) console.warn(r.error.message); }
+  const have = new Set(local.map(e => e.id));
+  const merged = local.concat(data.filter(r => !r.deleted && !have.has(r.id) && !gone.has(r.id)).map(r => ({ id: r.id, ts: Number(r.ts), k: r.k, d: r.d })))
+    .sort((a, b) => b.ts - a.ts);
+  store.set(HKEY, merged.slice(0, 300));
+  store.set("ft.deleted", []);
+  accRefresh();
+}
+
+/* =========================================================
    HOME
    ========================================================= */
 function renderHome() {
   const h = hist();
+  $("#homeAcc").innerHTML = `<p class="hcount">${accLine()}</p><div class="actions" style="margin:12px 0 0"><a class="secondary" href="#account">${ACC.user ? "My account" : "Create a free account or sign in"}</a></div>`;
+  $("#homeAcc").parentNode.hidden = ACC.off;
   $("#homeHist").innerHTML = h.length
     ? `<p class="hcount">You have <strong>${h.length}</strong> saved reading${h.length > 1 ? "s" : ""}. Here are your latest:</p>${h.slice(0, 3).map(entryRow).join("")}<div class="actions" style="margin:16px 0 0"><a class="reveal small" href="#history">See all my readings</a></div>`
     : `<p class="hcount">Every reading you reveal is saved here automatically, with the date and time, so you can look back at it any time.</p><div class="actions" style="margin:16px 0 0"><a class="secondary" href="#history">Open my reading history</a></div>`;
@@ -1438,7 +1558,7 @@ function loadExample() {
 }
 
 /* ---------- Views ---------- */
-const VIEWS = ["home", "history", "fairy", "spread", "questions"];
+const VIEWS = ["home", "history", "account", "fairy", "spread", "questions"];
 let curView = null;
 function show(hash) {
   let [view, arg] = String(hash || "").split("/");
@@ -1447,6 +1567,7 @@ function show(hash) {
   if (view === "spread") { if (arg && SPREADS.some(s => s.id === arg)) useSpread(arg); else sec = "spreads"; }
   if (view === "history") { if (arg) { sec = "historyitem"; renderHistoryItem(arg); } else renderHistory(); }
   if (view === "home") renderHome();
+  if (view === "account") renderAccount();
   if (sec === "spreads") renderSpreadPicker();
   document.querySelectorAll("[data-section]").forEach(s => s.hidden = s.dataset.section !== sec);
   document.querySelectorAll(".modes a").forEach(a => { if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
@@ -2254,6 +2375,13 @@ function start() {
   $("#client").addEventListener("input", e => { state.client = e.target.value; save(); });
   $("#date").addEventListener("input", e => { state.date = e.target.value; save(); });
   $("#newReading").onclick = () => { state = blank(state.sp); save(); renderAll(); $("#client").focus(); };
+  // Account
+  $("#accBody").addEventListener("submit", e => { if (e.target.id !== "accForm") return; e.preventDefault(); const v = $("#accEmail").value.trim(); if (v) accSend(v); });
+  $("#accBody").addEventListener("click", e => {
+    if (e.target.closest("#accOut")) accOut();
+    if (e.target.closest("#accAgain")) { ACC.sent = ""; ACC.msg = ""; renderAccount(); }
+  });
+  accInit();
   // Home, history and spread picker
   $("#hFilter").addEventListener("click", e => { const b = e.target.closest("[data-hk]"); if (!b) return; histFilter = b.dataset.hk; renderHistory(); });
   $("#hItem").addEventListener("click", e => {

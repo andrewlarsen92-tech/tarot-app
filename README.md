@@ -7,3 +7,4 @@ A one-page web app for tarot readers. Start on the home page, pick the cards dra
 - Card art: the Fairies Tell deck in `cards/`. To swap in your own art, see `cards/README.md`.
 - Home-screen icon, favicons and header logo are in `icons/` (made from the Fairies Tell eye logo); `manifest.webmanifest` lets phones add the app to the home screen.
 - Reading history: every revealed reading is saved in the browser (localStorage key `ft.history`) and listed on the home page and at `#history`, grouped by spread.
+- Optional accounts: email sign-in link via Supabase (`api/config.js` hands the page the public Supabase address and key from Vercel's environment variables). Signed-in readings sync to the `readings` table.

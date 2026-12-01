@@ -334,7 +334,19 @@ body.client .sheet { max-width: 780px; margin: 24px auto 0; }
 #fRevealBar { margin-top: 16px; }
 
 .fpile { position: absolute; inset: 0; cursor: pointer; }
-.fpile .fb, .fan .fdeal { position: absolute; left: calc(50% - var(--cw) / 2); top: calc(50% - var(--cw) * .75); width: var(--cw); aspect-ratio: 2 / 3; }
+.friffle { position: absolute; inset: 0; pointer-events: none; }
+.fpile.empty .fb { opacity: .18; box-shadow: none; animation: none; }
+.reveal.ghost { background: rgba(255,255,255,.04); color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold-deep); }
+.fcutwrap { position: absolute; left: 0; right: 0; top: 14px; bottom: 34px; display: grid; place-items: center; touch-action: none; cursor: ns-resize; outline: none; -webkit-user-select: none; user-select: none; }
+.fcutwrap:focus-visible .fside { box-shadow: 0 0 0 2px var(--gold), 0 0 24px var(--gold-glow); }
+.fside { position: relative; border-radius: 4px; }
+.fblk { position: absolute; left: 0; right: 0; border-radius: 3px; background: repeating-linear-gradient(180deg, #F3E7C8 0, #E9DAB2 calc(var(--eh) - 1px), #9C8150 calc(var(--eh) - 1px), #9C8150 var(--eh)); box-shadow: inset 6px 0 8px -4px rgba(0,0,0,.35), inset -6px 0 8px -4px rgba(0,0,0,.35), 0 3px 10px rgba(0,0,0,.45); }
+.fblk.top { top: 0; border-top: 3px solid #3A2A73; z-index: 2; }
+.fblk.bot { bottom: 0; }
+.fcutline { position: absolute; left: -16px; right: -16px; height: 0; border-top: 2px solid var(--rose); box-shadow: 0 0 10px 2px rgba(240,169,200,.8); z-index: 3; transform: translateY(-1px); pointer-events: none; }
+.fcutline span { position: absolute; right: -10px; top: -14px; font-size: 1.15rem; color: var(--rose); text-shadow: 0 0 8px rgba(240,169,200,.9); }
+.fcutwrap.drag .fcutline { border-top-color: #FFF1C9; }
+.fpile .fb, .fan .fdeal, .friffle .fb { position: absolute; left: calc(50% - var(--cw) / 2); top: calc(50% - var(--cw) * .75); width: var(--cw); aspect-ratio: 2 / 3; }
 .fpile.appear { animation: deckIn 1.4s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes deckIn { 0% { opacity: 0; transform: translateY(-50px) scale(.4) rotate(-14deg); filter: blur(8px) brightness(2.2); } 60% { opacity: 1; filter: blur(0) brightness(1.4); } 100% { opacity: 1; transform: none; filter: none; } }
 .fpile.glow .fb:last-child { box-shadow: 0 0 0 1px var(--gold), 0 0 30px var(--gold-glow), 0 0 60px rgba(240,169,200,.35); animation: breathe 2.4s ease-in-out infinite; }
@@ -1239,90 +1251,189 @@ function fButtons(html) { $("#fBtns").innerHTML = html; $("#fBtns").hidden = !ht
 
 /* ---------- The deck on the table ----------
    The deck pile (#fDeck) sits at the top of the table for the whole reading and is never removed.
-   After the shuffle, all 78 cards are dealt from it into a spread (#fZone): rows of gently curved,
-   overlapping cards where every single card shows a clear corner, so all 78 can be seen and counted.
-   The spread stays on the table too; drawn cards simply leave it. */
-function spreadGeom(zone) {
-  const W = zone.clientWidth || 320, phone = W < 560;
-  const rows = phone ? 6 : 3, per = Math.ceil(78 / rows);
-  const cw = Math.round(phone ? Math.min(54, Math.max(38, W / 7)) : Math.min(74, Math.max(50, W / 9.5))), ch = Math.round(cw * 1.5);
-  const step = (W - cw - 12) / (per - 1);
-  const rowStep = Math.round(ch * (phone ? .56 : .62));
-  const top = 14, sag = Math.round(ch * .12);
-  const zh = top + (rows - 1) * rowStep + ch + sag + 18;
-  return { W, rows, per, cw, ch, step, rowStep, top, sag, zh };
-}
-/* Position of card number k (0-77) in the spread. */
-function spreadPos(g, k) {
-  const r = Math.floor(k / g.per), j = k % g.per, u = g.per > 1 ? j / (g.per - 1) * 2 - 1 : 0;
-  return { x: 6 + j * g.step, y: g.top + r * g.rowStep + u * u * g.sag, rot: u * 9 };
-}
+   The person shuffles it (a dealer's riffle), cuts it from a side view, and the fairies fan the
+   top of the deck out in a traditional arc (#fZone). Drawn cards leave the fan and the next card
+   comes off the deck to take their place. F.deck[0] is the top card. */
 const deckCw = () => { const w = $("#fTable").clientWidth || 340; return Math.round(Math.min(78, Math.max(56, w / 5.4))); };
 function renderDeck(appear) {
   const box = $("#fDeck"), cw = deckCw();
   box.style.setProperty("--cw", cw + "px");
   box.style.height = Math.round(cw * 1.5 + 40) + "px";
-  const left = F.deck.length || (F.stage === "intro" ? 78 : 0);
-  box.innerHTML = `<div class="fpile${appear ? " appear" : ""} glow" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<span class="fb" style="transform:translate(${(i % 3 - 1) * .4}px, ${-i * .9}px)"></span>`).join("")}</div><p class="fcount" id="fCount">${F.stage === "intro" || F.stage === "shuffle" ? "The fairies’ deck · 78 cards" : `${left} card${left === 1 ? "" : "s"} left on the table`}</p>`;
+  box.innerHTML = `<div class="fpile${appear ? " appear" : ""} glow" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<span class="fb" style="transform:translate(${(i % 3 - 1) * .4}px, ${-i * .9}px)"></span>`).join("")}</div><p class="fcount" id="fCount"></p>`;
+  updateCount();
 }
-function updateCount() {
-  const n = F.deck.length, el = $("#fCount");
-  if (el) el.textContent = `${n} card${n === 1 ? "" : "s"} left on the table`;
+function updateCount(text) {
+  const el = $("#fCount"); if (!el) return;
+  const n = F.deck.length, inPile = n - F.fan.length;
+  const pile = $("#fDeck .fpile"); if (pile) pile.classList.toggle("empty", F.stage !== "intro" && F.stage !== "shuffle" && inPile <= 0);
+  el.textContent = text || (F.stage === "intro" || !n && !F.picks.length ? "The fairies’ deck · 78 cards" : `${n} card${n === 1 ? "" : "s"} left in the deck`);
 }
-async function shufflePile(rounds) {
-  const box = $("#fDeck"), cards = [...box.querySelectorAll(".fpile .fb")], cw = deckCw();
-  box.querySelector(".fpile").classList.remove("glow", "appear");
-  const base = i => `translate(${(i % 3 - 1) * .4}px, ${-i * .9}px)`;
-  const riffle = () => Promise.all(cards.map((el, i) => {
-    const side = i % 2 ? 1 : -1, dx = side * cw * (.7 + Math.random() * .15);
-    return anim(el, [
-      { transform: base(i) },
-      { transform: `translate(${dx}px, ${-8 - i * 1.2}px) rotate(${side * 14}deg)`, offset: .38 },
-      { transform: `translate(${dx * .85}px, ${-5 - i}px) rotate(${side * 9}deg)`, offset: .55 },
-      { transform: base(i) }
-    ], { duration: 900, delay: (i % 2 ? i : cards.length - i) * 28, easing: "cubic-bezier(.5,0,.3,1)" });
-  }));
-  const swirl = () => Promise.all(cards.map((el, i) => {
-    const a = i / cards.length * Math.PI * 2, r = Math.min(cw * 1.7, box.clientWidth / 2 - cw * .7);
-    const at = (ang, rot) => `translate(${Math.cos(ang) * r}px, ${Math.sin(ang) * r * .3}px) rotate(${rot}deg)`;
-    return anim(el, [
-      { transform: base(i) },
-      { transform: at(a, a * 57 + 90), offset: .3 },
-      { transform: at(a + 2.2, a * 57 + 220), offset: .65 },
-      { transform: base(i) }
-    ], { duration: 1700, delay: i * 18, easing: "ease-in-out" });
-  }));
-  for (const step of rounds) { await (step === "s" ? swirl() : riffle()); }
-  box.querySelector(".fpile").classList.add("glow");
+
+/* A dealer's riffle shuffle: split the deck into two halves, bend them, let the corners
+   fall together one card at a time, then square the deck up. */
+async function riffleShuffle() {
+  const box = $("#fDeck"), cw = deckCw(), pile = box.querySelector(".fpile"), H = 13;
+  pile.classList.remove("glow", "appear"); pile.style.visibility = "hidden";
+  const stage = document.createElement("div"); stage.className = "friffle"; stage.setAttribute("aria-hidden", "true");
+  box.appendChild(stage);
+  const dx = cw * .62, tilt = 11;
+  const stack = k => `translate(0px, ${-k * .55}px)`;
+  const L = [], R = [];
+  for (let i = 0; i < H; i++) for (const [side, arr] of [[-1, L], [1, R]]) {
+    const el = document.createElement("span"); el.className = "fb";
+    el.style.zIndex = i * 2 + (side > 0 ? 1 : 0);
+    el.style.transform = stack(i * 2 + (side > 0 ? 1 : 0));
+    stage.appendChild(el); arr.push({ el, side, i });
+  }
+  const half = (c, t) => `translate(${c.side * dx}px, ${-c.i * .8 - (t ? 6 : 0)}px) rotate(${c.side * -1 * (t ? tilt : 0)}deg)`;
+  const all = L.concat(R);
+  // 1. split into two halves
+  await Promise.all(all.map(c => anim(c.el, [{ transform: c.el.style.transform }, { transform: half(c, 0) }], { duration: 480, delay: (H - c.i) * 8, easing: "cubic-bezier(.4,0,.2,1)" })));
+  // 2. thumbs bend the inner corners up
+  await Promise.all(all.map(c => anim(c.el, [{ transform: half(c, 0) }, { transform: half(c, 1) }], { duration: 260, easing: "ease-out" })));
+  // 3. the cards fall together, alternating from the bottom of each half
+  const order = []; for (let i = 0; i < H; i++) { const a = Math.random() < .5; order.push(a ? L[i] : R[i], a ? R[i] : L[i]); }
+  await Promise.all(order.map((c, k) => anim(c.el, [
+    { transform: half(c, 1) },
+    { transform: `translate(${c.side * dx * .25}px, ${-k * .55 - 4}px) rotate(${-c.side * 4}deg)`, offset: .55 },
+    { transform: stack(k) }
+  ], { duration: 260, delay: 120 + k * 42, easing: "cubic-bezier(.5,0,.6,1)" })));
+  // 4. bridge and square up
+  await Promise.all(order.map((c, k) => anim(c.el, [
+    { transform: stack(k) },
+    { transform: `translate(0px, ${-k * .55 - 10 - Math.sin(k / order.length * Math.PI) * 6}px) scaleX(.97)`, offset: .45 },
+    { transform: stack(k) }
+  ], { duration: 520, delay: 60, easing: "ease-in-out" })));
+  stage.remove(); pile.style.visibility = "";
+  pile.classList.add("glow");
 }
-/* Deal all 78 cards from the deck pile into the spread. The pile stays where it is. */
-async function dealSpread(cards) {
-  const zone = $("#fZone"), g = spreadGeom(zone);
-  zone.style.setProperty("--cw", g.cw + "px");
-  zone.style.setProperty("--zh", g.zh + "px");
-  if (!reduceMotion()) await wait(750);   // let the table open up first
-  const top = $("#fDeck .fpile .fb:last-child").getBoundingClientRect(), zr = zone.getBoundingClientRect();
-  const pcx = top.left - zr.left + top.width / 2, pcy = top.top - zr.top + top.height / 2;
-  zone.innerHTML = `<div class="fspread" role="group" aria-label="78 cards spread on the table"></div>`;
-  const spread = zone.firstChild;
-  const btns = cards.map((c, k) => {
-    const p = spreadPos(g, k);
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "fcardbtn fs"; b.dataset.k = k; b.dataset.rot = p.rot;
-    b.setAttribute("aria-label", `Card ${k + 1} of 78`);
-    Object.assign(b.style, { left: p.x + "px", top: p.y + "px", transform: `rotate(${p.rot}deg)` });
-    b.innerHTML = `<span class="fb"></span>`;
-    b.dataset.dx = pcx - (p.x + g.cw / 2); b.dataset.dy = pcy - (p.y + g.ch / 2);
-    b.addEventListener("click", () => selectCard(b, c));
-    spread.appendChild(b);
-    return b;
+
+/* Cutting the deck: the deck is shown from the side, the person drags (or scrolls) along it to
+   choose where to split, then the top part is lifted off and put underneath. Resolves with the
+   number of cards that were on top. */
+function cutChooser() {
+  const box = $("#fDeck"), tw = $("#fTable").clientWidth || 340;
+  const N = F.deck.length, eh = tw < 560 ? 2.6 : 3, sh = Math.round(N * eh), sw = Math.round(Math.min(230, tw * .46));
+  F.cutN = Math.round(N / 2);
+  box.style.height = sh + 74 + "px";
+  box.innerHTML = `<div class="fcutwrap" tabindex="0" role="slider" aria-label="Where to cut the deck" aria-valuemin="1" aria-valuemax="${N - 1}">
+      <div class="fside" style="--eh:${eh}px;width:${sw}px;height:${sh}px">
+        <div class="fblk top"></div><div class="fblk bot"></div>
+        <div class="fcutline"><span>✂</span></div>
+      </div>
+    </div><p class="fcount" id="fCount"></p>`;
+  const wrap = box.querySelector(".fcutwrap"), side = box.querySelector(".fside");
+  anim(side, [{ opacity: 0, transform: "scaleY(.3) translateY(30px)" }, { opacity: 1, transform: "none" }], { duration: 600, easing: "cubic-bezier(.2,.8,.2,1)" });
+  const lo = Math.min(4, N - 1), hi = Math.max(lo, N - 4);
+  const set = n => {
+    F.cutN = Math.max(lo, Math.min(hi, n));
+    const t = F.cutN;
+    side.querySelector(".top").style.height = t * eh + "px";
+    side.querySelector(".bot").style.height = (N - t) * eh + "px";
+    side.querySelector(".fcutline").style.top = t * eh + "px";
+    wrap.setAttribute("aria-valuenow", t);
+    updateCount(`Cut ${t} card${t === 1 ? "" : "s"} off the top`);
+  };
+  set(F.cutN);
+  const fromY = y => set(Math.round((y - side.getBoundingClientRect().top) / eh));
+  wrap.addEventListener("pointerdown", e => { if (F.stage !== "cut") return; wrap.setPointerCapture(e.pointerId); wrap.classList.add("drag"); fromY(e.clientY); });
+  wrap.addEventListener("pointermove", e => { if (wrap.hasPointerCapture && wrap.hasPointerCapture(e.pointerId)) fromY(e.clientY); });
+  const up = () => wrap.classList.remove("drag");
+  wrap.addEventListener("pointerup", up); wrap.addEventListener("pointercancel", up);
+  wrap.addEventListener("wheel", e => { if (F.stage !== "cut") return; e.preventDefault(); set(F.cutN + Math.sign(e.deltaY)); }, { passive: false });
+  wrap.addEventListener("keydown", e => {
+    if (F.stage !== "cut") return;
+    if (e.key === "ArrowUp") { e.preventDefault(); set(F.cutN - 1); }
+    if (e.key === "ArrowDown") { e.preventDefault(); set(F.cutN + 1); }
   });
-  await Promise.all(btns.map((b, n) => anim(b, [
-    { transform: `translate(${b.dataset.dx}px, ${b.dataset.dy}px) rotate(0deg) scale(${deckCw() / g.cw})`, offset: 0 },
-    { transform: `rotate(${b.dataset.rot}deg)` }
-  ], { duration: 560, delay: n * 22, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" })));
 }
-/* Tapping a card in the spread lifts it and asks the person to confirm before it is drawn. */
+async function cutDeck() {
+  const box = $("#fDeck"), side = box.querySelector(".fside"); if (!side) return;
+  const top = side.querySelector(".top"), bot = side.querySelector(".bot"), line = side.querySelector(".fcutline");
+  const th = top.offsetHeight, bh = bot.offsetHeight, sx = Math.min(side.offsetWidth * .62, ($("#fTable").clientWidth - side.offsetWidth) / 2 - 18);
+  anim(line, [{ opacity: 1 }, { opacity: 0 }], { duration: 250 });
+  burst(line, 14);
+  // lift the top part off and set it down beside the deck
+  await anim(top, [{ transform: "none" }, { transform: `translate(${sx * .4}px, -14px)`, offset: .35 }, { transform: `translate(${sx}px, -10px)` }], { duration: 650, easing: "ease-in-out" });
+  await anim(top, [{ transform: `translate(${sx}px, -10px)` }, { transform: `translate(${sx}px, ${bh}px)` }], { duration: 420, easing: "cubic-bezier(.5,0,.5,1)" });
+  // put the bottom part on top of it, then slide the deck back to the middle
+  await anim(bot, [{ transform: "none" }, { transform: `translate(0px, ${-th - 12}px)`, offset: .45 }, { transform: `translate(${sx}px, ${-th}px)` }], { duration: 700, easing: "ease-in-out" });
+  await Promise.all([
+    anim(top, [{ transform: `translate(${sx}px, ${bh}px)` }, { transform: `translate(0px, ${bh}px)` }], { duration: 480, easing: "ease-in-out" }),
+    anim(bot, [{ transform: `translate(${sx}px, ${-th}px)` }, { transform: `translate(0px, ${-th}px)` }], { duration: 480, easing: "ease-in-out" })
+  ]);
+  const n = F.cutN;
+  F.deck = F.deck.slice(n).concat(F.deck.slice(0, n));
+  await wait(250);
+  // the deck lies back down on the table
+  await anim(side, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scaleY(.3) translateY(30px)" }], { duration: 450, easing: "ease-in" });
+  renderDeck(false);
+  anim(box.querySelector(".fpile"), [{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 400 });
+}
+
+/* ---------- The traditional fan ---------- */
+function fanGeom(zone) {
+  const W = zone.clientWidth || 320, phone = W < 560;
+  const n = phone ? 21 : 31;
+  const cw = Math.round(phone ? Math.min(60, Math.max(44, W / 6.4)) : Math.min(80, Math.max(56, W / 11))), ch = cw * 1.5;
+  const A = (phone ? 118 : 104) * Math.PI / 180;
+  const R = Math.min((W - cw - 18) / (2 * Math.sin(A / 2)), phone ? 330 : 520);
+  const top = 30, drop = R * (1 - Math.cos(A / 2));
+  const zh = Math.round(Math.max(top + drop + ch * .6 + cw * .85 + 14, top + ch + 16));
+  return { n, cw, ch, A, R, top, zh };
+}
+function fanAngle(g, k, count) { return count > 1 ? -g.A / 2 + k * g.A / (count - 1) : 0; }
+function fanButton(g, card) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "fcardbtn";
+  b.innerHTML = `<span class="fb"></span>`;
+  b._card = card;
+  b.addEventListener("click", () => selectCard(b, card));
+  return b;
+}
+function setTh(b, th) { b.dataset.th = th; b.dataset.rot = th * 180 / Math.PI; b.style.transform = `rotate(${th}rad)`; }
+/* Where a card in the fan has to start from so that it looks like it is coming off the deck pile. */
+function fromPile(g, zone) {
+  const top = $("#fDeck .fpile .fb:last-child"), zr = zone.getBoundingClientRect();
+  if (!top) return { dx: 0, dy: 0, s: 1 };
+  const r = top.getBoundingClientRect();
+  return { dx: r.left + r.width / 2 - (zr.left + zr.width / 2), dy: r.top + r.height / 2 - (zr.top + g.top + g.ch / 2), s: r.width / g.cw };
+}
+/* Lay the top of the deck out in a fan. Cards already in the fan glide to their new places;
+   new ones are dealt off the pile. */
+async function layFan() {
+  const zone = $("#fZone"), g = fanGeom(zone);
+  zone.style.setProperty("--cw", g.cw + "px");
+  zone.style.setProperty("--fr", g.R + "px");
+  zone.style.setProperty("--ft", g.top + "px");
+  zone.style.setProperty("--zh", g.zh + "px");
+  let fan = zone.querySelector(".fan");
+  if (!fan) { zone.innerHTML = `<div class="fan" role="group" aria-label="The cards fanned out on the table"></div>`; fan = zone.firstChild; await wait(reduceMotion() ? 0 : 500); }
+  fan.querySelectorAll(".fcardbtn.gone").forEach(b => b.remove());
+  const keep = [...fan.children];
+  F.fan = keep.map(b => b._card);
+  const extra = F.deck.filter(c => !F.fan.includes(c)).slice(0, Math.max(0, g.n - F.fan.length));
+  F.fan = F.fan.concat(extra);
+  const count = F.fan.length, src = fromPile(g, zone), jobs = [];
+  keep.forEach((b, k) => {
+    const from = +b.dataset.th, to = fanAngle(g, k, count);
+    setTh(b, to);
+    jobs.push(anim(b, [{ transform: `rotate(${from}rad)` }, { transform: `rotate(${to}rad)` }], { duration: 500, easing: "ease-in-out", fill: "none" }));
+  });
+  extra.forEach((c, j) => {
+    const k = keep.length + j, b = fanButton(g, c);
+    setTh(b, fanAngle(g, k, count));
+    fan.appendChild(b);
+    jobs.push(anim(b, [
+      { transform: `translate(${src.dx}px, ${src.dy}px) rotate(0rad) scale(${src.s})` },
+      { transform: `rotate(${b.dataset.th}rad)` }
+    ], { duration: 620, delay: (keep.length ? 200 : 0) + j * 45, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
+  });
+  [...fan.children].forEach((b, k) => b.setAttribute("aria-label", `Card ${k + 1} of ${count} in the fan`));
+  updateCount();
+  await Promise.all(jobs);
+}
+/* Tapping a card in the fan lifts it and asks the person to confirm before it is drawn. */
 function selectCard(b, c) {
   if (F.busy || !F.pickFor) return;
   const again = !!F.sel;
@@ -1339,7 +1450,7 @@ function confirmCard() {
   document.querySelector(".fconfirm").hidden = true;
   (F.stage === "qpick" ? pickQuestion : pickSpread)(b, c);
 }
-/* Slide the chosen card straight down to its spot, face down. */
+/* Slide the chosen card straight down to its spot, face down, then close up the fan. */
 async function slideTo(btn, hole) {
   const fb = btn.querySelector(".fb"), rot = +btn.dataset.rot || 0;
   const src = fb.getBoundingClientRect(), cw = btn.offsetWidth, ch = btn.offsetHeight;
@@ -1349,6 +1460,7 @@ async function slideTo(btn, hole) {
   Object.assign(fly.style, { left: sx - cw / 2 + "px", top: sy - ch / 2 + "px", width: cw + "px", height: ch + "px" });
   document.body.appendChild(fly);
   btn.classList.remove("sel"); btn.classList.add("gone");
+  F.fan = F.fan.filter(c => c !== btn._card);
   burst(fb, 12);
   await anim(fly, [{ transform: `rotate(${rot}deg)` }, { transform: `translateY(-14px) rotate(0deg) scale(1.1)` }], { duration: 260, easing: "ease-out" });
   let dst = hole.getBoundingClientRect();
@@ -1364,6 +1476,7 @@ async function slideTo(btn, hole) {
   hole.classList.remove("next"); hole.classList.add("filled");
   fly.remove();
   burst(hole, 10);
+  layFan();
 }
 function turnOver(hole, card) {
   const flip = hole.querySelector(".fflip");
@@ -1411,7 +1524,7 @@ const FADVICE = {
 const toneOf = card => { const c = CARDS[card.i]; return card.rev ? flipTone(c.tone) : c.tone; };
 /* ---------- The three-card reading ---------- */
 function fairyStart(appear) {
-  F.stage = "intro"; F.deck = []; F.picks = []; F.busy = false; F.sel = null; F.pickFor = "";
+  F.stage = "intro"; F.deck = []; F.fan = []; F.picks = []; F.busy = false; F.sel = null; F.pickFor = "";
   document.querySelector(".fconfirm").hidden = true;
   $("#fRevealBar").hidden = true;
   $("#fRead").hidden = true; $("#fRead").innerHTML = "";
@@ -1429,23 +1542,43 @@ function newDeck() {
   return d;
 }
 async function fairyShuffle() {
-  if (F.busy || F.stage !== "intro") return;
+  if (F.busy || (F.stage !== "intro" && F.stage !== "shuffled")) return;
+  const first = F.stage === "intro";
   F.busy = true; F.stage = "shuffle"; fButtons("");
-  document.querySelector(".fsay").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
-  F.deck = newDeck();
-  say("The fairies are shuffling the cards…");
-  focusOn($("#fDeck .fpile .fb:last-child"), 70);
-  await shufflePile(["r"]);
-  say("…swirling them through the starlight, whispering your name into every one…");
-  await shufflePile(["s", "r"]);
+  if (first) {
+    document.querySelector(".fsay").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
+    F.deck = newDeck();
+  } else {
+    const d = F.deck; for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+  }
+  say(first ? "The fairies split the deck in two and riffle the halves together…" : "Again! The fairies riffle the deck once more…");
+  focusOn($("#fDeck .fpile .fb:last-child"), 80);
+  await riffleShuffle();
+  if (first) { say("…and once more, whispering your name into every card…"); await riffleShuffle(); }
   FF.focus = null; fairiesOn(false); fairiesOn(true);
-  say("The fairies deal all 78 cards out across the table…");
+  F.stage = "shuffled"; updateCount("The fairies’ deck · 78 cards · shuffled");
+  say("Your deck is shuffled. Shuffle it again if you like, and when it feels right, cut the deck.");
+  fButtons(`<button class="reveal small ghost" type="button" id="fShuffle">↻ Shuffle again</button><button class="reveal" type="button" id="fCut">✂ Cut the deck</button>`);
+  F.busy = false;
+}
+function fairyCut() {
+  if (F.busy || F.stage !== "shuffled") return;
+  F.stage = "cut";
+  cutChooser();
+  say("The fairies turn the deck on its side. Drag up or down along the deck to choose where to split it, then tap “Cut here”.");
+  fButtons(`<button class="reveal" type="button" id="fCutHere">✂ Cut here</button>`);
+}
+async function fairyCutHere() {
+  if (F.busy || F.stage !== "cut") return;
+  F.busy = true; F.stage = "cutting"; fButtons("");
+  say("The fairies lift off the top of the deck and set the rest on top of it…");
+  await cutDeck();
   F.stage = "deal";
-  await dealSpread(F.deck.slice());
-  updateCount();
+  say("Now the fairies fan the cards out across the table…");
+  await layFan();
   F.stage = "pick"; F.pickFor = "your Past";
   $('[data-hole="past"]').classList.add("next");
-  say("All 78 cards are on the table. Touch them one by one, and choose the card that calls to you for your Past.");
+  say("Look across the fan and touch the card that calls to you for your Past.");
   F.busy = false;
 }
 async function pickSpread(btn, card) {
@@ -1518,8 +1651,8 @@ function openAsk(again) {
   $("#fAskText").value = "";
   const left = F.deck.length, empty = left === 0;
   $("#fAskForm").hidden = empty; $("#fIdeas").hidden = empty;
-  if (empty) $("#fAsk h3").textContent = "Every card on the table has been drawn";
-  $("#fLeft").textContent = empty ? "The fairies have nothing left to deal. Start a new reading to shuffle a fresh deck." : `${left} card${left === 1 ? "" : "s"} still on the table`;
+  if (empty) $("#fAsk h3").textContent = "Every card in the deck has been drawn";
+  $("#fLeft").textContent = empty ? "The fairies have nothing left to deal. Start a new reading to shuffle a fresh deck." : `${left} card${left === 1 ? "" : "s"} left in the deck`;
 }
 function fairyAsk(text) {
   text = text.trim();
@@ -1529,7 +1662,7 @@ function fairyAsk(text) {
   $("#fAsk").hidden = true;
   const q = $("#fQNow"); q.textContent = "“" + text + "”"; q.hidden = false;
   document.querySelector(".fsay").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
-  say("Hold your question in your heart… touch the cards still on the table, and choose the one that answers you.");
+  say("Hold your question in your heart… touch the cards in the fan, and choose the one that answers you.");
 }
 async function pickQuestion(btn, card) {
   if (F.busy || F.stage !== "qpick") return;
@@ -1569,14 +1702,18 @@ async function revealQuestion(btn) {
   await wait(800);
   const ans = row.querySelector(".fans"); ans.hidden = false;
   [...ans.children].forEach(el => el.classList.add("rise-in"));
-  say("The fairies have answered. The rest of the cards stay on the table whenever you want to ask more.");
+  say("The fairies have answered. The deck and the fan stay on the table whenever you want to ask more.");
   F.stage = "read"; openAsk(true);
   F.busy = false;
 }
 function fairyInit() {
   document.documentElement.style.setProperty("--back", CARD_BACK ? `url("${CARD_BACK}")` : "none");
   document.querySelector(".fsay .who").innerHTML = FAIRY_SVG;
-  $("#fBtns").addEventListener("click", e => { if (e.target.closest("#fShuffle")) fairyShuffle(); });
+  $("#fBtns").addEventListener("click", e => {
+    if (e.target.closest("#fShuffle")) fairyShuffle();
+    if (e.target.closest("#fCut")) fairyCut();
+    if (e.target.closest("#fCutHere")) fairyCutHere();
+  });
   $("#fDeck").addEventListener("click", e => { if (e.target.closest(".fpile") && F.stage === "intro") fairyShuffle(); });
   $("#fAskForm").addEventListener("submit", e => { e.preventDefault(); fairyAsk($("#fAskText").value); });
   $("#fIdeas").addEventListener("click", e => { const b = e.target.closest("[data-idea]"); if (b) fairyAsk(QUESTIONS[+b.dataset.idea][1]); });

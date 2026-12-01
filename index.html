@@ -503,12 +503,25 @@ a.reveal, a.secondary { display: inline-block; text-decoration: none; }
 .accform input:focus { outline: none; border-color: var(--yellow); box-shadow: 0 0 0 3px var(--gold-glow); }
 .accform .reveal { justify-self: start; margin-top: 4px; }
 .accmsg { color: var(--pink) !important; font-weight: 700; }
+.topbar-inner .brand { margin-right: auto; }
+.accbtn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px 7px 8px; border-radius: 999px; background: var(--pink); color: var(--navy); font-weight: 700; font-size: .88rem; text-decoration: none; box-shadow: 0 2px 0 #C2569A; white-space: nowrap; }
+.accbtn:hover { background: #FF9BD3; }
+.accbtn .accico { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--cream); font-size: .95rem; }
+.accshort { display: none; }
+@media (max-width: 640px) { #accBtnText { display: none; } .accshort { display: inline; } .accbtn { font-size: .85rem; padding: 6px 12px 6px 6px; } }
+@media (max-width: 380px) { .brand h1 { font-size: 1.2rem; } .brand .logo { width: 38px; height: 38px; } }
+.fslots { grid-template-columns: repeat(var(--fcols, 3), minmax(0, 1fr)); row-gap: 14px; }
+.fslots.many .fslot .lbl { letter-spacing: 0; text-transform: none; font-size: .78rem; line-height: 1.2; min-height: 2.4em; }
+.fentry > .fnext { grid-column: 1 / -1; margin: 6px 0 0 !important; }
+#fRead > *, .fslots { scroll-margin-top: 210px; }
+@media (min-width: 641px) { #fRead > *, .fslots { scroll-margin-top: 140px; } }
+#fChoose .splist { margin-top: 18px; }
 /* the reader's table for any size of spread */
 .table { grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); row-gap: 26px; }
 .table.solo { max-width: 220px; }
 .table.solo .cardbtn { --w: clamp(130px, 40vw, 170px); }
 @media (min-width: 760px) { .table.wide { --cols: 4 !important; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 900px; } }
-.slot .pos small { white-space: normal; }
+.table.many .slot .pos small { white-space: normal; }
 .table.many .slot .pos { letter-spacing: .05em; font-size: .78rem; overflow-wrap: anywhere; hyphens: auto; }
 .table.many .slot .pos small { font-size: .9rem; }
 .pnum { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--yellow); color: var(--navy); font-family: var(--font-body); font-size: .78rem; letter-spacing: 0; margin-right: 6px; vertical-align: 1px; }
@@ -545,9 +558,10 @@ a.reveal, a.secondary { display: inline-block; text-decoration: none; }
         <img class="logo" src="/icons/logo-192.png" alt="" width="44" height="44">
         <h1 id="appName">Fairies Tell</h1>
       </a>
+      <a class="accbtn" href="#account" id="accBtn"><span class="accico" aria-hidden="true">☺</span><span id="accBtnText">Sign in / Create account</span><span class="accshort" id="accBtnShort">Sign in</span></a>
       <nav class="modes" aria-label="Reading type">
         <a href="#fairy" data-view="fairy">✧ Fairy Reading</a>
-        <a href="#spread" data-view="spread">Reading Spread</a>
+        <a href="#spread" data-view="spread">In Person Reading</a>
         <a href="#questions" data-view="questions">Questions</a>
       </nav>
     </div>
@@ -569,8 +583,8 @@ a.reveal, a.secondary { display: inline-block; text-decoration: none; }
         <p>Tarot readings with a little fairy magic. Pick how you would like to start.</p>
       </div>
       <div class="hways">
-        <a class="hway" href="#fairy"><span class="hico" aria-hidden="true">✧</span><span class="hwtext"><span class="hwname">Fairy Reading</span><span class="hwfor">Do a reading for yourself</span><span class="hwhow">The fairies shuffle and cut the deck, you pick your cards from the fan, and they read them for you. Then ask them your own questions.</span></span><span class="hgo" aria-hidden="true">›</span></a>
-        <a class="hway" href="#spread"><span class="hico" aria-hidden="true">☾</span><span class="hwtext"><span class="hwname">Reading Spread</span><span class="hwfor">Reading with a real deck</span><span class="hwhow">Choose one of 9 classic spreads, tap in the cards you drew, and get a full written reading with a QR code to keep it.</span></span><span class="hgo" aria-hidden="true">›</span></a>
+        <a class="hway" href="#fairy"><span class="hico" aria-hidden="true">✧</span><span class="hwtext"><span class="hwname">Fairy Reading</span><span class="hwfor">Do a reading for yourself</span><span class="hwhow">Choose one of 9 spreads. The fairies shuffle and cut the deck, you pick your cards from the fan, and they read them to you one card at a time. Then ask them your own questions.</span></span><span class="hgo" aria-hidden="true">›</span></a>
+        <a class="hway" href="#spread"><span class="hico" aria-hidden="true">☾</span><span class="hwtext"><span class="hwname">In Person Reading</span><span class="hwfor">Reading for someone with a real deck</span><span class="hwhow">Tap in the three cards you drew for Past, Present and Future, and get a full written reading with a QR code to keep it.</span></span><span class="hgo" aria-hidden="true">›</span></a>
         <a class="hway" href="#questions"><span class="hico" aria-hidden="true">?</span><span class="hwtext"><span class="hwname">Questions</span><span class="hwfor">Ask about love, money, work and more</span><span class="hwhow">Pick the questions, choose the card drawn for each one, and read the answers.</span></span><span class="hgo" aria-hidden="true">›</span></a>
       </div>
       <div class="sheet hhist">
@@ -614,23 +628,11 @@ a.reveal, a.secondary { display: inline-block; text-decoration: none; }
     <div class="sheet" id="hItem"></div>
   </section>
 
-  <!-- READING SPREAD: choose one of 9 spreads -->
-  <section data-section="spreads" hidden>
-    <div class="intro">
-      <h2>Choose a Reading Spread</h2>
-      <p>Tap a spread to see what it is good for and how to use it.</p>
-      <svg class="ornament" viewBox="0 0 140 12" aria-hidden="true"><path d="M0 6h56M84 6h56" stroke="currentColor" stroke-width=".8"/><path d="M70 0l3 6-3 6-3-6z" fill="currentColor"/><circle cx="60" cy="6" r="1.5" fill="currentColor"/><circle cx="80" cy="6" r="1.5" fill="currentColor"/></svg>
-    </div>
-    <div id="spContinue"></div>
-    <div class="splist" id="spList"></div>
-  </section>
-
-  <!-- READING SPREAD: the chosen spread's table -->
+  <!-- IN PERSON READING: Past, Present, Future -->
   <section data-section="spread" hidden>
     <div class="intro">
-      <h2 id="spTitle">Past, Present, Future</h2>
+      <h2 id="spTitle">Past · Present · Future</h2>
       <p id="spTap">Tap each card to choose the one that was drawn.</p>
-      <p class="splinks"><a class="ghostlink" href="#spread">‹ Choose a different spread</a><button type="button" class="ghostlink" id="spAbout">About this spread</button></p>
       <svg class="ornament" viewBox="0 0 140 12" aria-hidden="true"><path d="M0 6h56M84 6h56" stroke="currentColor" stroke-width=".8"/><path d="M70 0l3 6-3 6-3-6z" fill="currentColor"/><circle cx="60" cy="6" r="1.5" fill="currentColor"/><circle cx="80" cy="6" r="1.5" fill="currentColor"/></svg>
     </div>
     <div class="spdiagwrap" id="spDiagWrap" hidden><div class="eyebrow">Lay the cards out like this</div><div id="spDiag"></div></div>
@@ -675,9 +677,18 @@ a.reveal, a.secondary { display: inline-block; text-decoration: none; }
   <!-- FAIRY READING (self-guided, for the person on their own phone) -->
   <section data-section="fairy" hidden>
     <div class="fairy">
+      <div id="fChoose">
+        <div class="intro">
+          <h2>A Reading by the Fairies</h2>
+          <p>Choose a spread. Tap one to see what it means and what it is for, then the fairies shuffle the deck for you.</p>
+        </div>
+        <div class="splist" id="fList"></div>
+      </div>
+      <div id="fPlay" hidden>
       <div class="intro">
-        <h2>A Reading by the Fairies</h2>
+        <h2 id="fTitle">A Reading by the Fairies</h2>
         <p>Let the fairies shuffle, lay out the cards and read them for you.</p>
+        <p class="splinks"><button type="button" class="ghostlink" id="fChange">‹ Choose a different spread</button><button type="button" class="ghostlink" id="fAbout">About this spread</button></p>
       </div>
       <div class="fsay" aria-live="polite">
         <span class="who sprite" style="position:static;filter:drop-shadow(0 0 8px rgba(255,220,240,.9))" aria-hidden="true"></span>
@@ -690,7 +701,7 @@ a.reveal, a.secondary { display: inline-block; text-decoration: none; }
         <div class="fzone" id="fZone"></div>
         <div class="fbtns fconfirm" hidden><button class="reveal" type="button" data-confirm>✦ Choose this card ✦</button></div>
         <div class="fslots" id="fSlots"></div>
-        <div class="fbtns" id="fRevealBar" hidden><button class="reveal" type="button" id="fReveal">✦ Reveal your cards ✦</button></div>
+        <div class="fbtns" id="fRevealBar" hidden></div>
       </div>
       <div class="sheet fread" id="fRead" hidden></div>
       <div class="fqlist" id="fQList"></div>
@@ -703,6 +714,7 @@ a.reveal, a.secondary { display: inline-block; text-decoration: none; }
         <p class="fleft" id="fLeft"></p>
         <div class="fideas" id="fIdeas"></div>
         <div class="fbtns"><button class="ghostlink" type="button" id="fRestart">Start a new reading</button></div>
+      </div>
       </div>
     </div>
   </section>
@@ -1185,7 +1197,7 @@ function spreadSummaryAny(sp, picks) {
    entry: { id, ts, k: "s:<spread id>" | "q" | "f", d: reading data }
    ========================================================= */
 const HKEY = "ft.history";
-const hist = () => { const h = store.get(HKEY, []); return Array.isArray(h) ? h : []; };
+const hist = () => { const h = store.get(HKEY, []); return Array.isArray(h) ? h.map(e => e.k === "f" ? Object.assign(e, { k: "f:ppf" }) : e) : []; };
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 function histPut(id, k, d) {
   const h = hist(), at = h.findIndex(e => e.id === id);
@@ -1200,9 +1212,9 @@ function histDel(id) {
   store.set(HKEY, hist().filter(x => x.id !== id));
   if (e && ACC.user) cloudPut(e, true); else store.set("ft.deleted", store.get("ft.deleted", []).concat(id));
 }
-const KIND_ORDER = () => ["f"].concat(SPREADS.map(s => "s:" + s.id), ["q"]);
-function kindName(k) { return k === "f" ? "Fairy Readings" : k === "q" ? "Questions" : spreadById(k.slice(2)).name; }
-function kindIcon(k) { return k === "f" ? "✧" : k === "q" ? "?" : spreadById(k.slice(2)).icon; }
+const KIND_ORDER = () => SPREADS.map(s => "f:" + s.id).concat(SPREADS.map(s => "s:" + s.id), ["q"]);
+function kindName(k) { return k === "q" ? "Questions" : k === "s:ppf" ? "In Person · Past, Present, Future" : k[0] === "f" ? "Fairy · " + spreadById(k.slice(2)).name : spreadById(k.slice(2)).name; }
+function kindIcon(k) { return k === "q" ? "?" : k[0] === "f" ? "✧" : spreadById(k.slice(2)).icon; }
 const fmtStamp = ts => new Date(ts).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 /* Card indexes used in a saved reading (for the little thumbnails). */
 function entryCards(e) {
@@ -1279,13 +1291,15 @@ function accRefresh() {
   if (!$("[data-section=account]").hidden) renderAccount();
   if (!$("[data-section=home]").hidden) renderHome();
   if (!$("[data-section=history]").hidden) renderHistory();
+  $("#accBtnText").textContent = ACC.user ? "My account" : "Sign in / Create account";
+  $("#accBtnShort").textContent = ACC.user ? "Account" : "Sign in";
   $("#hNote").innerHTML = ACC.user ? `Saved to your account (${esc(ACC.user.email)}) and on this device.` : `Saved on this device only. <a href="#account">Create a free account</a> to keep them on all your devices.`;
 }
 const accLine = () => ACC.user ? `Signed in as <strong>${esc(ACC.user.email)}</strong>. Your readings are saved to your account.` : `Optional: create a free account to keep your readings on all your devices.`;
 function renderAccount() {
   let h;
   if (!ACC.ready) h = `<p>Loading…</p>`;
-  else if (ACC.off) h = `<p>Accounts are not switched on yet. Your readings are still saved on this device.</p>`;
+  else if (ACC.off) h = `<p>Sign-in is not available right now, so your readings are saved on this device only. Please try again later.</p>`;
   else if (ACC.user) h = `<p>You are signed in as <strong>${esc(ACC.user.email)}</strong>.</p>
     <p>Every reading you reveal is saved to your account. Sign in with the same email on your phone, tablet or computer and your reading history will be there.</p>
     ${ACC.msg ? `<p class="accmsg">${esc(ACC.msg)}</p>` : ""}
@@ -1345,7 +1359,6 @@ async function cloudSync() {
 function renderHome() {
   const h = hist();
   $("#homeAcc").innerHTML = `<p class="hcount">${accLine()}</p><div class="actions" style="margin:12px 0 0"><a class="secondary" href="#account">${ACC.user ? "My account" : "Create a free account or sign in"}</a></div>`;
-  $("#homeAcc").parentNode.hidden = ACC.off;
   $("#homeHist").innerHTML = h.length
     ? `<p class="hcount">You have <strong>${h.length}</strong> saved reading${h.length > 1 ? "s" : ""}. Here are your latest:</p>${h.slice(0, 3).map(entryRow).join("")}<div class="actions" style="margin:16px 0 0"><a class="reveal small" href="#history">See all my readings</a></div>`
     : `<p class="hcount">Every reading you reveal is saved here automatically, with the date and time, so you can look back at it any time.</p><div class="actions" style="margin:16px 0 0"><a class="secondary" href="#history">Open my reading history</a></div>`;
@@ -1355,12 +1368,18 @@ function renderHome() {
    SPREAD PICKER + SUMMARY BEFORE STARTING
    ========================================================= */
 function renderSpreadPicker() {
-  const started = state.spread.some(p => p.i != null) ? spreadById(state.sp) : null;
-  $("#spContinue").innerHTML = started ? `<a class="spcont" href="#spread/${started.id}"><span>You have a <strong>${esc(started.name)}</strong> reading in progress.</span><span class="go">Continue ›</span></a>` : "";
-  $("#spList").innerHTML = SPREADS.map(sp => `<button type="button" class="spcard" data-spinfo="${sp.id}">
+  $("#fList").innerHTML = SPREADS.map(sp => `<button type="button" class="spcard" data-spinfo="${sp.id}">
     ${spreadDiagram(sp, "mini")}
     <span class="sptext"><span class="spname">${esc(sp.name)}</span><span class="spn">${sp.pos.length} card${sp.pos.length > 1 ? "s" : ""}</span><span class="spshort">${esc(sp.short)}</span></span>
     <span class="hgo" aria-hidden="true">›</span></button>`).join("");
+}
+/* How a spread works in the Fairy Reading (the fairies do the shuffling and laying out). */
+function fairyHow(sp) {
+  const n = sp.pos.length;
+  return ["The fairies shuffle the deck. Shuffle again as many times as you like.",
+    "Cut the deck wherever feels right, and the fairies fan the cards out in front of you.",
+    n === 1 ? "Touch the card that calls to you. It goes face down into its place." : `Pick ${n} cards from the fan, one for each place in the spread. Each one goes face down into its place.`,
+    n === 1 ? "Tap Reveal to turn it over and read what it means for you." : "Reveal them one card at a time, reading what each one means before you move on, or reveal them all at once."];
 }
 let spInfoFocus = null;
 function openSpreadInfo(id) {
@@ -1372,10 +1391,11 @@ function openSpreadInfo(id) {
     ${spreadDiagram(sp, "big")}
     <h4>What it is good for</h4><p>${esc(sp.good)}</p>
     <h4>When to use it</h4><p>${esc(sp.use)}</p>
-    <h4>How to use it</h4><ol>${sp.how.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
+    <h4>How it works</h4><ol>${fairyHow(sp).map(s => `<li>${esc(s)}</li>`).join("")}</ol>
     <h4>What each card means</h4><ol class="sppos">${sp.pos.map((p, k) => { const q = posOf(sp, k, state.date); return `<li><strong>${esc(q[0])}</strong>${sp.id === "year" ? "" : `: ${esc(q[2].replace(/^This card (shows|lies across the first\. It shows) /, "").replace(/^./, c => c.toUpperCase()))}`}</li>`; }).join("")}</ol>
     ${sp.id === "year" ? `<p class="hint">Each card shows the main theme of its month, starting from the month of the reading.</p>` : ""}`;
   $("#spStart").dataset.sp = sp.id;
+  $("#spStart").textContent = "✦ Start this reading ✦";
   $("#spInfo").hidden = false; document.body.style.overflow = "hidden";
   $("#spInfo .spinfo-body").scrollTop = 0;
   setTimeout(() => $("#spInfoClose").focus(), 30);
@@ -1387,7 +1407,7 @@ function useSpread(id) {
   if (state.sp !== sp.id || state.spread.length !== sp.pos.length) {
     state.sp = sp.id; state.spread = sp.pos.map(() => ({ i: null, rev: 0, note: "" })); state.hid = null; save();
   }
-  $("#spTitle").textContent = sp.name;
+  $("#spTitle").textContent = sp.id === "ppf" ? "Past · Present · Future" : sp.name;
   $("#spTap").textContent = sp.pos.length === 1 ? "Tap the card to choose the one that was drawn." : "Tap each card to choose the one that was drawn.";
   $("#spDiag").innerHTML = spreadDiagram(sp, "table");
   $("#spDiagWrap").hidden = sp.pos.length < 4;
@@ -1554,7 +1574,7 @@ function loadExample() {
   state.spread = [{ i: f("Five of Cups"), rev: 0, note: "" }, { i: f("The Hermit"), rev: 0, note: "" }, { i: f("The Star"), rev: 0, note: "" }];
   state.qs = [{ qi: 0, i: f("Two of Cups"), rev: 0, note: "" }, { qi: 4, i: f("Seven of Pentacles"), rev: 0, note: "" }, { qi: 8, i: f("Knight of Wands"), rev: 1, note: "" }];
   save(); renderAll();
-  if (location.hash !== "#spread/ppf") location.hash = "#spread/ppf"; else useSpread("ppf");
+  if (location.hash !== "#spread") location.hash = "#spread"; else useSpread("ppf");
 }
 
 /* ---------- Views ---------- */
@@ -1564,11 +1584,10 @@ function show(hash) {
   let [view, arg] = String(hash || "").split("/");
   if (!VIEWS.includes(view)) { view = "home"; arg = ""; }
   let sec = view;
-  if (view === "spread") { if (arg && SPREADS.some(s => s.id === arg)) useSpread(arg); else sec = "spreads"; }
+  if (view === "spread") useSpread("ppf");
   if (view === "history") { if (arg) { sec = "historyitem"; renderHistoryItem(arg); } else renderHistory(); }
   if (view === "home") renderHome();
   if (view === "account") renderAccount();
-  if (sec === "spreads") renderSpreadPicker();
   document.querySelectorAll("[data-section]").forEach(s => s.hidden = s.dataset.section !== sec);
   document.querySelectorAll(".modes a").forEach(a => { if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   $("#session").hidden = !(sec === "spread" || sec === "questions");
@@ -1621,7 +1640,7 @@ function stars() {
    person picks Past, Present and Future, then can ask
    questions and draw one card for each.
    ========================================================= */
-const F = { stage: "new", deck: [], fan: [], picks: [], busy: false, q: "", hid: null, answered: [] };
+const F = { stage: "new", sp: "ppf", deck: [], fan: [], picks: [], busy: false, q: "", hid: null, answered: [], shown: 0 };
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = ms => new Promise(r => setTimeout(r, reduceMotion() ? Math.min(ms, 60) : ms));
 const anim = (el, frames, opts) => reduceMotion() ? Promise.resolve() : el.animate(frames, Object.assign({ fill: "both" }, opts)).finished.catch(() => {});
@@ -2120,14 +2139,34 @@ const FADVICE = {
   q: { "+": "The fairies’ advice: trust this and take a hopeful step toward what you want.", "~": "The fairies’ advice: you have more say here than you think. Choose with your heart and your head together.", "-": "The fairies’ advice: do not force it. Tend to what this card shows, and the way will open in its own time." }
 };
 const toneOf = card => { const c = CARDS[card.i]; return card.rev ? flipTone(c.tone) : c.tone; };
-/* ---------- The three-card reading ---------- */
+/* ---------- Choosing a spread ---------- */
+function fairyChoose() {
+  F.stage = "choose"; F.busy = false; F.sel = null; F.pickFor = "";
+  fairiesTo(null);
+  $("#fPlay").hidden = true; $("#fChoose").hidden = false;
+  renderSpreadPicker();
+}
+function fairyBegin(id) {
+  F.sp = spreadById(id).id;
+  $("#fChoose").hidden = true; $("#fPlay").hidden = false;
+  $("#fTitle").textContent = F.sp === "ppf" ? "A Reading by the Fairies" : spreadById(F.sp).name;
+  fairyStart();
+  scrollTo(0, 0);
+}
+const fSpread = () => spreadById(F.sp);
+const fPosName = k => posOf(fSpread(), k, today())[0];
+const fPickFor = k => F.sp === "ppf" ? "your " + POS[SLOT_KEYS[k]][0] : "“" + fPosName(k) + "”";
+/* ---------- The spread reading ---------- */
 function fairyStart(appear) {
-  F.stage = "intro"; F.deck = []; F.fan = []; F.picks = []; F.busy = false; F.sel = null; F.pickFor = "";
+  F.stage = "intro"; F.deck = []; F.fan = []; F.picks = []; F.busy = false; F.sel = null; F.pickFor = ""; F.shown = 0;
   document.querySelector(".fconfirm").hidden = true;
   $("#fRevealBar").hidden = true;
   $("#fRead").hidden = true; $("#fRead").innerHTML = "";
   $("#fQList").innerHTML = ""; $("#fAsk").hidden = true; $("#fQNow").hidden = true;
-  $("#fSlots").innerHTML = SLOT_KEYS.map(k => `<div class="fslot"><div class="lbl">${POS[k][0]}</div><div class="fhole" data-hole="${k}"></div><div class="nm"></div></div>`).join("");
+  const sp = fSpread(), n = sp.pos.length;
+  $("#fSlots").style.setProperty("--fcols", n === 1 ? 1 : n <= 5 ? 3 : 4);
+  $("#fSlots").classList.toggle("many", n > 3);
+  $("#fSlots").innerHTML = sp.pos.map((_, k) => `<div class="fslot"><div class="lbl">${n > 3 ? (k + 1) + ". " : ""}${esc(fPosName(k))}</div><div class="fhole" data-hole="${k}"></div><div class="nm"></div></div>`).join("");
   const zone = $("#fZone"); zone.innerHTML = ""; zone.style.setProperty("--zh", "0px");
   renderPile(appear !== false);
   say("Shh… the fairies have heard you. They have carried their deck to the table and are waiting for you. Hold a little wish in your heart, then ask them to shuffle.");
@@ -2174,73 +2213,125 @@ async function fairyCutHere() {
   F.stage = "deal";
   say("Now the fairies fan the cards out across the table…");
   await layFan();
-  F.stage = "pick"; F.pickFor = "your Past";
-  $('[data-hole="past"]').classList.add("next");
-  say("Look across the fan and touch the card that calls to you for your Past.");
+  F.stage = "pick"; F.pickFor = fPickFor(0);
+  $('[data-hole="0"]').classList.add("next");
+  say(fSpread().pos.length === 1 ? "Look across the fan and touch the one card that calls to you." : `Look across the fan and touch the card that calls to you for ${F.pickFor}.`);
   F.busy = false;
 }
 async function pickSpread(btn, card) {
   if (F.busy || F.stage !== "pick") return;
   F.busy = true;
-  const key = SLOT_KEYS[F.picks.length];
+  const key = F.picks.length, n = fSpread().pos.length;
   F.picks.push(card); F.deck = F.deck.filter(c => c !== card);
   updateCount();
   say("The fairies carry your card to its place, face down…");
   await slideTo(btn, $(`[data-hole="${key}"]`));
-  if (F.picks.length < 3) {
-    const nx = SLOT_KEYS[F.picks.length];
+  if (F.picks.length < n) {
+    const nx = F.picks.length;
     $(`[data-hole="${nx}"]`).classList.add("next");
-    F.pickFor = "your " + POS[nx][0];
-    say(nx === "present" ? "Lovely. Now choose a card for your Present." : "And last of all, choose the card for your Future.");
+    F.pickFor = fPickFor(nx);
+    say(nx === n - 1 ? `And last of all, choose the card for ${F.pickFor}.` : `Lovely. Now choose a card for ${F.pickFor}.`);
     F.busy = false; return;
   }
   F.pickFor = ""; F.stage = "ready";
-  say("Your three cards are waiting face down. When you are ready, ask the fairies to reveal them.");
+  say(n === 1 ? "Your card is waiting face down. When you are ready, ask the fairies to reveal it." : `Your ${n} cards are waiting face down. Reveal them one at a time and read each one before you move on, or reveal them all at once.`);
+  $("#fRevealBar").innerHTML = n === 1 ? `<button class="reveal" type="button" data-fstep>✦ Reveal your card ✦</button>`
+    : `<button class="reveal" type="button" data-fstep>✦ Reveal one card at a time ✦</button><button class="reveal small ghost" type="button" data-fall>Reveal all my cards</button>`;
   $("#fRevealBar").hidden = false;
   $("#fRevealBar").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" });
   F.busy = false;
 }
-async function revealSpread3() {
-  if (F.busy || F.stage !== "ready") return;
+/* Turn one card over on the table and add its meaning to the reading below. */
+async function revealOne(k, quick) {
+  const hole = $(`[data-hole="${k}"]`), card = F.picks[k];
+  if (!quick) { hole.scrollIntoView({ block: "center", behavior: reduceMotion() ? "auto" : "smooth" }); await wait(350); }
+  focusOn(hole, 46);
+  turnOver(hole, card);
+  const nm = hole.parentNode.querySelector(".nm");
+  nm.textContent = CARDS[card.i].name + (card.rev ? " (reversed)" : ""); nm.classList.add("on");
+  await wait(quick ? 450 : 1100);
+  const box = $("#fRead");
+  if (!F.shown) { box.innerHTML = fairyHead(F.sp, today()); box.hidden = false; }
+  box.insertAdjacentHTML("beforeend", fairyEntry(F.sp, k, card, today()));
+  F.shown = k + 1;
+}
+function stepBar() {
+  const n = fSpread().pos.length, k = F.shown;
+  return k >= n ? "" : `<div class="fbtns fnext"><button class="reveal small" type="button" data-fstep>✦ Next card: ${esc(fPosName(k))} ✦</button><button class="reveal small ghost" type="button" data-fall>Reveal all the rest</button></div>`;
+}
+async function revealStep() {
+  if (F.busy || (F.stage !== "ready" && F.stage !== "step")) return;
   F.busy = true; F.stage = "reveal";
   $("#fRevealBar").hidden = true;
-  say("The fairies turn your cards over…");
-  for (let k = 0; k < 3; k++) {
-    const hole = $(`[data-hole="${SLOT_KEYS[k]}"]`), card = F.picks[k];
-    focusOn(hole, 46);
-    turnOver(hole, card);
-    const nm = hole.parentNode.querySelector(".nm");
-    nm.textContent = CARDS[card.i].name + (card.rev ? " (reversed)" : ""); nm.classList.add("on");
-    await wait(1100);
-  }
+  document.querySelectorAll(".fnext").forEach(b => b.remove());
+  const n = fSpread().pos.length, k = F.shown;
+  say(n === 1 ? "The fairies turn your card over…" : `The fairies turn over card ${k + 1}, ${fPosName(k)}…`);
+  await revealOne(k);
   FF.focus = null; fairiesOn(false); fairiesOn(true);
-  showSpreadReading();
-  F.stage = "read"; F.busy = false;
+  const entry = $("#fRead").lastElementChild;
+  if (F.shown < n) {
+    entry.insertAdjacentHTML("beforeend", stepBar());
+    say("Take your time with this card. When you are ready, the fairies will turn over the next one.");
+    entry.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
+    F.stage = "step"; F.busy = false; return;
+  }
+  fairyFinish(entry);
 }
-function fairySpreadHtml(fpicks, date) {
-  const picks = fpicks.map((p, n) => ({ k: SLOT_KEYS[n], card: CARDS[p.i], rev: p.rev }));
-  let h = `<div class="eyebrow">What the fairies see</div><h2>Your Past, Present and Future</h2><p class="meta">${esc(fmtDate(date))}</p>`;
-  fpicks.forEach((p, n) => {
-    const k = SLOT_KEYS[n], c = CARDS[p.i], kw = p.rev ? c.rk : c.k;
-    h += `<article class="fentry">${renderCard(c, p.rev)}<div class="ftext">
-      <div class="eyebrow">${FPOS[k][0]}</div>
+async function revealRest() {
+  if (F.busy || (F.stage !== "ready" && F.stage !== "step")) return;
+  F.busy = true; F.stage = "reveal";
+  $("#fRevealBar").hidden = true;
+  document.querySelectorAll(".fnext").forEach(b => b.remove());
+  say("The fairies turn your cards over…");
+  const n = fSpread().pos.length, first = F.shown;
+  if (first < n) $(`[data-hole="${first}"]`).scrollIntoView({ block: "center", behavior: reduceMotion() ? "auto" : "smooth" });
+  for (let k = first; k < n; k++) await revealOne(k, true);
+  FF.focus = null; fairiesOn(false); fairiesOn(true);
+  fairyFinish($("#fRead").children[first + 1] || $("#fRead"));
+}
+/* All cards are face up: add the overall message, save the reading, and offer questions. */
+function fairyFinish(scrollEl) {
+  const box = $("#fRead"), sp = fSpread();
+  box.insertAdjacentHTML("beforeend", fairySummary(F.sp, F.picks, today()) + `<p class="disclaimer">Tarot is a tool for reflection and guidance. It does not replace professional medical, legal or financial advice.</p>`);
+  F.answered = []; F.hid = null; fairySave();
+  say(sp.pos.length === 1 ? "Here is what the fairies see for you. Read it slowly, and see what feels true." : "That is your whole reading. The fairies’ message for you is at the end.");
+  (scrollEl || box).scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
+  F.stage = "read"; F.busy = false;
+  setTimeout(openAsk, 400);
+}
+const FADVICE_ANY = { "+": "The fairies’ advice: welcome what this card brings. Let it guide this part of your life.", "~": "The fairies’ advice: this can go either way. Choose with your heart and your head together.", "-": "The fairies’ advice: be gentle with yourself here. Tend to what this card shows, and it will ease in its own time." };
+function fairyHead(spId, date) {
+  const sp = spreadById(spId);
+  return `<div class="eyebrow">What the fairies see</div><h2>${sp.id === "ppf" ? "Your Past, Present and Future" : "Your " + esc(sp.name)}</h2><p class="meta">${esc(fmtDate(date))}</p>`;
+}
+function fairyEntry(spId, k, p, date) {
+  const sp = spreadById(spId), ppf = sp.id === "ppf", pos = posOf(sp, k, date), c = CARDS[p.i], kw = p.rev ? c.rk : c.k;
+  const key = SLOT_KEYS[k];
+  return `<article class="fentry">${renderCard(c, p.rev)}<div class="ftext">
+      <div class="eyebrow">${ppf ? FPOS[key][0] : (sp.pos.length > 1 ? `Card ${k + 1} · ` : "") + esc(pos[0])}</div>
       <h3>${esc(c.name)}${p.rev ? " (reversed)" : ""}</h3>
       <div class="kw">${esc(kw)}</div>
-      <p class="fv">${FPOS[k][1]}</p>
+      <p class="fv">${ppf ? FPOS[key][1] : esc(pos[2])}</p>
       <p>${esc(p.rev ? c.r : c.u)}</p>
       <p>The theme here is <strong>${esc(kw.split(",")[0])}</strong>${kw.split(",")[1] ? `, together with ${esc(kw.split(",").slice(1).join(" and").trim())}` : ""}.</p>
       ${cardDepth(p)}
-      <p class="fadv">${FADVICE[k][toneOf(p)]}</p>
+      <p class="fadv">${ppf ? FADVICE[key][toneOf(p)] : FADVICE_ANY[toneOf(p)]}</p>
     </div></article>`;
-  });
-  h += `<div class="summary"><h3>The fairies’ message for you</h3>${spreadSummary(picks)}</div>`;
-  return h;
 }
-const fairyData = () => ({ t: "f", d: today(), c: F.picks.map(p => [p.i, p.rev ? 1 : 0]), q: F.answered.map(a => [a.q, a.card.i, a.card.rev ? 1 : 0]) });
-function fairySave() { F.hid = histPut(F.hid, "f", fairyData()); }
+function fairySummary(spId, fpicks, date) {
+  const sp = spreadById(spId);
+  const picks = fpicks.map((p, k) => ({ k: SLOT_KEYS[k], pos: posOf(sp, k, date), card: CARDS[p.i], rev: !!p.rev }));
+  return `<div class="summary"><h3>The fairies’ message for you</h3>${sp.id === "ppf" ? spreadSummary(picks) : spreadSummaryAny(sp, picks)}</div>`;
+}
+function fairySpreadHtml(fpicks, date, spId) {
+  spId = spId || "ppf";
+  return fairyHead(spId, date) + fpicks.map((p, k) => fairyEntry(spId, k, p, date)).join("") + fairySummary(spId, fpicks, date);
+}
+const fairyData = () => ({ t: "f", s: F.sp, d: today(), c: F.picks.map(p => [p.i, p.rev ? 1 : 0]), q: F.answered.map(a => [a.q, a.card.i, a.card.rev ? 1 : 0]) });
+function fairySave() { F.hid = histPut(F.hid, "f:" + F.sp, fairyData()); }
 /* A saved fairy reading (from history or a QR link). */
 function fairyReport(d) {
-  let h = fairySpreadHtml((d.c || []).map(x => ({ i: x[0], rev: !!x[1] })), d.d);
+  let h = fairySpreadHtml((d.c || []).map(x => ({ i: x[0], rev: !!x[1] })), d.d, d.s);
   (d.q || []).forEach((x, n) => {
     const card = { i: x[1], rev: !!x[2] }, c = CARDS[card.i], kw = card.rev ? c.rk : c.k, a = questionAnswer(x[0], card);
     h += `<article class="entry">${renderCard(c, card.rev)}<div>
@@ -2254,16 +2345,6 @@ function fairyReport(d) {
   h += `<p class="disclaimer">Tarot is a tool for reflection and guidance. It does not replace professional medical, legal or financial advice.</p>`;
   return h;
 }
-function showSpreadReading() {
-  let h = fairySpreadHtml(F.picks, today());
-  h += `<p class="disclaimer">Tarot is a tool for reflection and guidance. It does not replace professional medical, legal or financial advice.</p>`;
-  F.answered = []; F.hid = null; fairySave();
-  const box = $("#fRead"); box.innerHTML = h; box.hidden = false;
-  say("Here is what the fairies see for you. Read it slowly, and see what feels true.");
-  box.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
-  setTimeout(openAsk, 400);
-}
-
 /* ---------- Questions: picked from the same spread, which stays on the table ---------- */
 function openAsk(again) {
   $("#fAsk").hidden = false;
@@ -2339,16 +2420,19 @@ function fairyInit() {
   $("#fDeck").addEventListener("click", e => { if (e.target.closest(".fpile") && F.stage === "intro") fairyShuffle(); });
   $("#fAskForm").addEventListener("submit", e => { e.preventDefault(); fairyAsk($("#fAskText").value); });
   $("#fIdeas").addEventListener("click", e => { const b = e.target.closest("[data-idea]"); if (b) fairyAsk(QUESTIONS[+b.dataset.idea][1]); });
-  $("#fReveal").addEventListener("click", revealSpread3);
+  $("#fPlay").addEventListener("click", e => {
+    if (e.target.closest("[data-fstep]")) revealStep();
+    if (e.target.closest("[data-fall]")) revealRest();
+  });
   document.addEventListener("click", e => {
     if (e.target.closest("[data-confirm]")) confirmCard();
     const q = e.target.closest("[data-qreveal]"); if (q) revealQuestion(q);
   });
-  $("#fRestart").onclick = () => { if (!F.busy) { fairyStart(); document.querySelector(".fsay").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" }); } };
+  $("#fRestart").onclick = () => { if (!F.busy) { fairyChoose(); scrollTo(0, 0); } };
   document.addEventListener("visibilitychange", () => fairiesOn(!document.hidden && !document.querySelector('[data-section="fairy"]').hidden));
 }
 function fairyShow(on) {
-  if (on && F.stage === "new") fairyStart();
+  if (on && F.stage === "new") fairyChoose();
   fairiesOn(on);
 }
 
@@ -2389,13 +2473,14 @@ function start() {
     if (b.dataset.armed) { histDel(b.dataset.hdel); location.hash = "#history"; }
     else { b.dataset.armed = "1"; b.textContent = "Tap again to delete it for good"; }
   });
-  $("#spList").addEventListener("click", e => { const b = e.target.closest("[data-spinfo]"); if (b) openSpreadInfo(b.dataset.spinfo); });
-  $("#spAbout").onclick = () => openSpreadInfo(state.sp);
+  $("#fList").addEventListener("click", e => { const b = e.target.closest("[data-spinfo]"); if (b) openSpreadInfo(b.dataset.spinfo); });
+  $("#fAbout").onclick = () => openSpreadInfo(F.sp);
+  $("#fChange").onclick = () => { if (!F.busy) fairyChoose(); };
   $("#spInfoClose").onclick = closeSpreadInfo;
-  $("#spBack").onclick = () => { closeSpreadInfo(); if (!location.hash.match(/^#spread$/)) location.hash = "#spread"; };
+  $("#spBack").onclick = closeSpreadInfo;
   $("#spInfo").addEventListener("click", e => { if (e.target.id === "spInfo") closeSpreadInfo(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#spInfo").hidden) closeSpreadInfo(); });
-  $("#spStart").onclick = () => { const id = $("#spStart").dataset.sp; closeSpreadInfo(); if (location.hash === "#spread/" + id) useSpread(id); else location.hash = "#spread/" + id; };
+  $("#spStart").onclick = () => { const id = $("#spStart").dataset.sp; closeSpreadInfo(); if (!F.busy) fairyBegin(id); };
   $("#example").onclick = loadExample;
   $("#s-go").onclick = revealSpread;
   $("#q-go").onclick = revealQuestions;

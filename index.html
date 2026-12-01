@@ -248,7 +248,15 @@ body.client .sheet { max-width: 780px; margin: 24px auto 0; }
 .fan { position: absolute; inset: 0; }
 .fcardbtn { position: absolute; left: calc(50% - var(--cw) / 2); top: var(--ft, 12px); width: var(--cw); aspect-ratio: 2 / 3; padding: 0; border: none; background: none; cursor: pointer; transform-origin: 50% var(--fr, 200px); -webkit-tap-highlight-color: transparent; }
 .fcardbtn .fb { position: absolute; inset: 0; transition: transform .2s, box-shadow .2s; }
-.fcardbtn:hover .fb, .fcardbtn:focus-visible .fb, .fcardbtn.touch .fb { transform: translateY(-14px); box-shadow: 0 0 0 1px var(--gold), 0 0 22px var(--gold-glow); }
+@media (hover: hover) { .fcardbtn:hover .fb { transform: translateY(-12px); box-shadow: 0 0 0 1px var(--gold), 0 0 18px var(--gold-glow); } }
+.fcardbtn:focus-visible .fb { transform: translateY(-12px); box-shadow: 0 0 0 1px var(--gold), 0 0 18px var(--gold-glow); }
+.fcardbtn.sel { z-index: 3; }
+.fcardbtn.sel .fb { transform: translateY(-30px) scale(1.08); box-shadow: 0 0 0 2px var(--gold), 0 0 24px var(--gold), 0 0 50px rgba(240,169,200,.75); animation: selGlow 1.4s ease-in-out infinite; }
+@keyframes selGlow { 50% { box-shadow: 0 0 0 2px #FFF1C9, 0 0 34px var(--gold), 0 0 70px rgba(240,169,200,.9); } }
+.fconfirm { margin: 4px 0 12px; }
+.fly.glow { box-shadow: 0 0 0 1px var(--gold), 0 0 12px var(--gold), 0 0 26px rgba(240,169,200,.85); }
+.fdim { position: fixed; inset: 0; z-index: 49; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(60,30,100,.35), rgba(6,3,18,.78)); opacity: 0; }
+.fleft { margin: 8px 0 0; color: var(--muted); font-size: .85rem; }
 .fcardbtn:focus-visible { outline: none; }
 .fan.done .fcardbtn { pointer-events: none; }
 
@@ -420,6 +428,7 @@ body.client .sheet { max-width: 780px; margin: 24px auto 0; }
       <div class="ftable" id="fTable">
         <div class="fzone" id="fZone"></div>
         <div class="fbtns" id="fBtns"></div>
+        <div class="fbtns fconfirm" hidden><button class="reveal" type="button" data-confirm>✦ Choose this card ✦</button></div>
         <div class="fslots" id="fSlots"></div>
       </div>
       <div class="sheet fread" id="fRead" hidden></div>
@@ -429,12 +438,14 @@ body.client .sheet { max-width: 780px; margin: 24px auto 0; }
           <input type="text" id="fAskText" placeholder="Type your question" aria-label="Your question" autocomplete="off" maxlength="160">
           <button class="reveal small" type="submit">Ask</button>
         </form>
+        <p class="fleft" id="fLeft"></p>
         <div class="fideas" id="fIdeas"></div>
         <div class="fbtns"><button class="ghostlink" type="button" id="fRestart">Start a new reading</button></div>
       </div>
       <div class="ftable fqtable" id="fQTable" hidden>
         <p class="fq" id="fQText"></p>
         <div class="fzone" id="fQZone"></div>
+        <div class="fbtns fconfirm" hidden><button class="reveal" type="button" data-confirm>✦ Choose this card ✦</button></div>
       </div>
       <div class="fqlist" id="fQList"></div>
     </div>
@@ -1012,6 +1023,132 @@ const CAT_WORDS = [
 ];
 const guessCat = t => { const x = t.toLowerCase(); const hit = CAT_WORDS.find(([, re]) => re.test(x)); return hit ? hit[0] : "general"; };
 const FIDEAS = [0, 4, 7, 16, 18];
+/* Personal answers: the question is matched to a topic, and the answer is written for that topic.
+   Each topic: [id, words that trigger it, category, label, [favourable, mixed, challenging] lines].
+   {k} becomes the card's two main keywords. First match wins, so more specific topics come first. */
+const QTOPICS = [
+  ["friend", /\b(friends?|friendship|bestie|bff|mate|mates)\b/, "home", "Friendship", [
+    "The fairies see real warmth in this friendship. There is genuine care here, and it shows itself through {k}.",
+    "This friendship is real but still finding its shape. The fairies say it will be revealed through {k}, so watch how they act, not only what they say.",
+    "The fairies sense something unspoken in this friendship. Right now it carries {k}, and an honest, gentle talk would clear the air."]],
+  ["feelings", /\b(like me|likes me|love me|loves me|into me|feel about me|feels about me|feel for me|feels for me|think of me|thinks of me|think about me|thinks about me|attracted to me|crush|interested in me|miss me|misses me)\b/, "love", "Their feelings", [
+    "The fairies feel a soft glow around this person when they think of you. Their heart leans toward you, and it shows as {k}.",
+    "Their feelings are there, but tangled. The fairies see {k} in their heart, and they may not have sorted it out themselves yet.",
+    "The fairies are gentle with this one. Their heart is not fully open right now; it is caught up in {k}. Protect your own heart while things settle."]],
+  ["ex", /\b(ex|exes|get back together|back together|come back to me|reunite|win (him|her|them) back)\b/, "love", "An old love", [
+    "The fairies see a thread still connecting you two. A return is possible, carried by {k}.",
+    "The door is neither open nor closed. The fairies say {k} will decide whether this story has another chapter.",
+    "The fairies see this chapter as closing. What remains is {k}, and letting it rest makes room for something better."]],
+  ["marry", /\b(marry|marriage|married|propose|proposal|wedding|engaged|engagement)\b/, "love", "Commitment", [
+    "Wedding bells and promises shimmer in the fairies’ light. Commitment is favoured, built on {k}.",
+    "Commitment is possible, but the timing is still ripening. The fairies point to {k} as what needs to settle first.",
+    "The fairies say not yet. Before any promise, there is {k} to work through together."]],
+  ["love", /\b(love|lover|soulmate|soul mate|partner|relationship|boyfriend|girlfriend|husband|wife|dating|date|single|romance|romantic|the one)\b/, "love", "Love", [
+    "The fairies sprinkle rose petals on this question. Love is flowing toward you, carried by {k}.",
+    "Love is stirring, but it asks something of you. The fairies say the key is {k}.",
+    "The fairies see your heart needing care before love can bloom. First comes {k}, and then the way opens."]],
+  ["cheat", /\b(cheat\w*|lying|lie to me|lies|betray\w*|faithful|unfaithful|honest with me|hiding something|trust)\b/, "home", "Trust", [
+    "The fairies feel honesty here. Your trust is well placed, and the bond shows {k}.",
+    "Not everything has been said. The fairies sense {k}, so ask plainly and listen closely to the answer.",
+    "The fairies urge care. Something is clouded by {k}. Trust your instincts and look for actions that match the words."]],
+  ["rich", /\b(rich|wealthy|wealth|millionaire|fortune|lottery|lots of money|financial freedom|financially free)\b/, "money", "Wealth", [
+    "The fairies see gold dust gathering around you. Wealth is truly possible, and it grows through {k}.",
+    "Riches are possible, but they will not simply fall into your lap. The fairies say your fortune will be shaped by {k}.",
+    "Great wealth is not arriving just yet. First comes {k}; working through it lays the foundation for prosperity later."]],
+  ["debt", /\b(debt|debts|owe|loans?|bills?|broke|bankrupt\w*|credit card)\b/, "money", "Money worries", [
+    "The fairies see the weight lifting. A way out of money worries is opening through {k}.",
+    "Relief comes step by step. The fairies say {k} will decide how quickly you climb out.",
+    "The fairies see this pressure lasting a little longer. Facing it with {k} in mind is the first step to freedom."]],
+  ["home", /\b(home|house|apartment|flat|condo|property|land|move|moving|relocat\w*|rent|landlord|mortgage)\b/, "home", "Home", [
+    "The fairies see a cosy light in the window of this new place. The move or home you are thinking of is favoured, especially for {k}.",
+    "This home could be right, but check the details. The fairies point to {k} as what will tip the balance.",
+    "The fairies say pause before signing anything. This place, or this timing, brings {k}. Something better may be waiting."]],
+  ["invest", /\b(invest\w*|stocks?|shares|crypto|bitcoin|trading|property deal)\b/, "money", "Investment", [
+    "The fairies see this investment taking root and growing. It is favoured, especially with {k}.",
+    "There is potential here, with risk. The fairies say {k} should guide how much you put in.",
+    "The fairies counsel caution. This investment carries {k}. Protect what you have before you chase more."]],
+  ["buy", /\b(buy|buying|purchase|spend|car|splurge|afford)\b/, "money", "A purchase", [
+    "The fairies nod at this purchase. It brings {k}, and it is likely to serve you well.",
+    "This purchase could go either way. The fairies say think about {k} before you decide.",
+    "The fairies say hold on to your coins for now. This purchase carries {k}, and waiting will serve you better."]],
+  ["money", /\b(money|financ\w*|income|salary|cash|savings?|paid|pay rise|earn)\b/, "money", "Money", [
+    "The fairies see your purse growing fuller. Money flows in through {k}.",
+    "Money is steady but asks for attention. The fairies point to {k} as what makes the difference.",
+    "The fairies see money needing care right now, touched by {k}. Small, careful steps will turn it around."]],
+  ["business", /\b(business|start ?up|company|shop|brand|clients?|customers?|side hustle|launch)\b/, "career", "Your business", [
+    "The fairies see this venture blossoming. Your business is favoured, powered by {k}.",
+    "The idea has promise, but it needs shaping. The fairies say success here depends on {k}.",
+    "The fairies say the timing or plan needs more work. Right now this venture meets {k}. Refine it, then try again."]],
+  ["job", /\b(jobs?|hired|interview|promotion|promoted|raise|career|boss|quit|work|workplace|colleague\w*|position|offer)\b/, "career", "Work", [
+    "The fairies see a door opening at work. This is favoured, and it comes through {k}.",
+    "Work is shifting. The fairies say the outcome rests on {k}, so show what you can do.",
+    "The fairies see some resistance at work right now, in the shape of {k}. It is a lesson, not a dead end."]],
+  ["study", /\b(exams?|tests?|study|studies|school|university|uni|college|degree|pass|grades?|scholarship|course)\b/, "career", "Study", [
+    "The fairies see you passing through this gate. Your studies are favoured, helped along by {k}.",
+    "Success is within reach, with effort. The fairies say focus on {k}.",
+    "The fairies see a bumpy patch in your studies, marked by {k}. Ask for help early, and it will pass."]],
+  ["baby", /\b(pregnan\w*|baby|babies|conceive|have a child|have kids|fertility)\b/, "health", "A little one", [
+    "The fairies see a gentle, nurturing light around this wish, glowing with {k}.",
+    "The fairies say this wish asks for patience. Its timing is shaped by {k}.",
+    "The fairies hold this wish tenderly. For now there is {k} to tend to first. Be kind to yourself."]],
+  ["health", /\b(health|healthy|ill|illness|sick|energy|stress|stressed|anxiety|anxious|sleep|body|heal|healing|doctor|weight|tired|surgery|pain|recover\w*)\b/, "health", "Wellbeing", [
+    "The fairies wrap you in healing light. Your wellbeing is supported, especially through {k}.",
+    "Your body and mind are asking for balance. The fairies say pay attention to {k}.",
+    "The fairies say slow down and care for yourself. Right now there is {k} to look after."]],
+  ["family", /\b(family|mother|father|mom|mum|dad|parents?|brother|sister|siblings?|son|daughter|children|kids?|grand\w*|in-laws?|aunt|uncle|cousin)\b/, "home", "Family", [
+    "The fairies see warmth returning to your family. Things are favoured, through {k}.",
+    "Family ties are being tested and strengthened. The fairies say {k} will help you meet in the middle.",
+    "The fairies see tension in the family right now, shaped by {k}. Patience and a soft word go a long way."]],
+  ["travel", /\b(travel|trip|abroad|holiday|vacation|visa|overseas|journey|fly|flight)\b/, "general", "A journey", [
+    "The fairies are already packing their tiny bags. This journey is favoured, bringing {k}.",
+    "The journey is possible, but plan carefully. The fairies point to {k}.",
+    "The fairies say not quite yet. This trip meets {k} for now. A better moment is coming."]],
+  ["purpose", /\b(purpose|meant to|calling|destiny|meaning|path|passion|who am i|what should i do with my life)\b/, "growth", "Your path", [
+    "The fairies light the path ahead of you. Your purpose shines through {k}.",
+    "Your path is still revealing itself. The fairies say follow {k} and notice what makes you feel alive.",
+    "The fairies see you at a crossroads, facing {k}. This is where your true path begins to show."]]
+];
+const GENERAL_LINES = [
+  "The fairies feel a bright, hopeful energy around your question. The answer comes through {k}.",
+  "The fairies see your question still unfolding. What tips it either way is {k}.",
+  "The fairies sense something to face before your question can resolve: {k}."];
+const WHEN_BY_SUIT = {
+  Wands: "As for timing, Wands move fast. The fairies see things stirring within days or weeks.",
+  Cups: "As for timing, Cups move with the heart. The fairies see this unfolding over weeks to a few months, once feelings settle.",
+  Swords: "As for timing, Swords are quick but follow a decision. Things move as soon as a choice is made.",
+  Pentacles: "As for timing, Pentacles move slowly and steadily. The fairies see this coming over months, not days.",
+  major: "As for timing, a Major Arcana card follows the bigger rhythms of your life. This arrives when a larger chapter turns."
+};
+const TOPIC_TIE = {
+  friend: { Cups: "Cups are the suit of the heart, so there is real feeling behind this friendship.", Pentacles: "Pentacles point to a loyal friend who shows up in practical ways.", Swords: "Swords ask for honest words between you two.", Wands: "Wands bring fun, energy and shared adventures to this friendship." },
+  feelings: { Cups: "Cups are the suit of the heart, which makes this card especially telling about their feelings.", Pentacles: "Pentacles suggest they show care through actions more than words.", Swords: "Swords suggest they are thinking about you a lot, perhaps overthinking.", Wands: "Wands bring attraction and spark into the picture." }
+};
+const VERDICT = { "+": ["pos", "Yes, the signs are good"], "~": ["mix", "Maybe. It depends on you"], "-": ["neg", "Not yet"] };
+function questionAnswer(q, card) {
+  const x = " " + q.toLowerCase().replace(/[’']/g, "'") + " ";
+  const c = CARDS[card.i], tone = card.rev ? flipTone(c.tone) : c.tone, kw = card.rev ? c.rk : c.k;
+  const t = QTOPICS.find(tp => tp[1].test(x));
+  const cat = t ? t[2] : guessCat(q);
+  const lines = t ? t[4] : GENERAL_LINES;
+  const ti = tone === "+" ? 0 : tone === "~" ? 1 : 2;
+  const words = kw.split(",").map(s => s.trim()).filter(Boolean);
+  const k = `<strong>${esc(words[0])}</strong>` + (words[1] ? ` and ${esc(words[1])}` : "");
+  const yesNo = /^\s*(will|would|should|shall|does|do|did|is|are|am|was|can|could|has|have|may|might|must)\b/.test(x);
+  const when = /^\s*when\b/.test(x) || /\b(how long|how soon|what time|which month|what month)\b/.test(x);
+  const badge = yesNo ? VERDICT[tone] : LEAN[tone];
+  let extra = "";
+  if (when) extra = WHEN_BY_SUIT[c.suit || "major"];
+  else if (c.suit && t && TOPIC_TIE[t[0]] && !card.rev) extra = TOPIC_TIE[t[0]][c.suit];
+  else if (c.suit && SUIT_TIE[cat] && !card.rev) extra = SUIT_TIE[cat][c.suit];
+  else if (!c.suit) extra = "As a Major Arcana card, this answer carries extra weight. It marks an important turning point, not a passing moment.";
+  return {
+    cat, label: t ? t[3] : CATS[cat], badge,
+    html: `<p class="fv">${lines[ti].replace("{k}", k)}</p>
+      <p><strong>Why ${esc(c.name)}${card.rev ? " (reversed)" : ""}:</strong> ${esc(card.rev ? c.r : c.u)}</p>
+      ${extra ? `<p>${extra}</p>` : ""}
+      ${cat === "health" ? `<p class="disclaimer" style="text-align:left;margin:6px 0 0">Please see a doctor about any health concerns.</p>` : ""}`
+  };
+}
 
 /* ---------- Fairies flying around the table ---------- */
 const FF = { host: null, sprites: [], focus: null, on: false, trail: 0 };
@@ -1147,8 +1284,7 @@ function dealFan(zone, cards, onPick) {
     b.setAttribute("aria-label", `Card ${k + 1} of ${cards.length}`);
     b.innerHTML = `<span class="fb"></span>`;
     b.style.transform = `rotate(${th}rad)`;
-    b.addEventListener("click", () => onPick(b, c));
-    b.addEventListener("touchstart", () => { fan.querySelectorAll(".touch").forEach(x => x.classList.remove("touch")); b.classList.add("touch"); }, { passive: true });
+    b.addEventListener("click", () => selectCard(b, c, onPick));
     fan.appendChild(b);
     return b;
   });
@@ -1168,26 +1304,55 @@ async function gatherFan(zone) {
   ], { duration: 600, delay: k * 18, easing: "ease-in" })));
   zone.innerHTML = "";
 }
-/* Fly a card from the fan to a spot on the table, then leave a face-down card there. */
+/* Tapping a card in the fan lifts it and asks the person to confirm before it is drawn. */
+function selectCard(b, c, onPick) {
+  if (F.busy || !F.pickFor) return;
+  const fan = b.parentNode, bar = b.closest(".ftable").querySelector(".fconfirm");
+  const again = !!F.sel;
+  fan.querySelectorAll(".sel").forEach(x => x.classList.remove("sel"));
+  b.classList.add("sel");
+  F.sel = { b, c, onPick };
+  bar.hidden = false;
+  if (!again) say(`Is this the one for ${F.pickFor}? Tap “Choose this card”, or touch another card to look again.`);
+}
+function confirmCard() {
+  if (F.busy || !F.sel) return;
+  const { b, c, onPick } = F.sel;
+  F.sel = null;
+  document.querySelectorAll(".fconfirm").forEach(x => x.hidden = true);
+  onPick(b, c);
+}
+/* The drawn card glows, rises toward the person with sparkles, then glides down to its spot. */
 async function flyTo(btn, hole) {
-  const th = +btn.dataset.th, src = btn.getBoundingClientRect(), dst = hole.getBoundingClientRect();
+  const fb = btn.querySelector(".fb");
+  const th = +btn.dataset.th, src = fb.getBoundingClientRect(), dst = hole.getBoundingClientRect();
   const cw = btn.offsetWidth, ch = btn.offsetHeight;
   const sx = src.left + src.width / 2, sy = src.top + src.height / 2, tx = dst.left + dst.width / 2, ty = dst.top + dst.height / 2;
   const s = dst.width / cw;
+  const vw = innerWidth, vh = innerHeight, mx = vw / 2 - sx, my = vh / 2 - sy;
+  const big = Math.min(vw * .52, vh * .5 / 1.5, 250) / cw;
   const fly = document.createElement("span");
-  fly.className = "fb fly";
+  fly.className = "fb fly glow";
   Object.assign(fly.style, { left: sx - cw / 2 + "px", top: sy - ch / 2 + "px", width: cw + "px", height: ch + "px" });
-  document.body.appendChild(fly);
+  const dim = document.createElement("div"); dim.className = "fdim";
+  document.body.append(dim, fly);
   btn.style.visibility = "hidden";
-  burst(btn, 12);
+  burst(fb, 18);
+  const D = 2800;
+  anim(dim, [{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 1, offset: .62 }, { opacity: 0 }], { duration: D, easing: "ease-in-out" });
+  setTimeout(() => burst(fly, 34), reduceMotion() ? 0 : D * .38);
+  setTimeout(() => burst(fly, 16), reduceMotion() ? 0 : D * .56);
   await anim(fly, [
-    { transform: `rotate(${th}rad)` },
-    { transform: `translate(${(tx - sx) * .45}px, ${(ty - sy) * .45 - 50}px) rotate(${th / 2 + .2}rad) scale(${1.25})`, offset: .45 },
+    { transform: `rotate(${th}rad) scale(1.08)`, easing: "ease-out" },
+    { transform: `translate(0px, -26px) rotate(${th}rad) scale(1.2)`, offset: .1, easing: "cubic-bezier(.5,0,.2,1)" },
+    { transform: `translate(${mx}px, ${my}px) rotate(-0.06rad) scale(${big})`, offset: .4, easing: "ease-in-out" },
+    { transform: `translate(${mx}px, ${my - 6}px) rotate(0.05rad) scale(${big * 1.06})`, offset: .58, easing: "cubic-bezier(.5,0,.2,1)" },
     { transform: `translate(${tx - sx}px, ${ty - sy}px) rotate(0rad) scale(${s})` }
-  ], { duration: 900, easing: "cubic-bezier(.4,0,.2,1)" });
+  ], { duration: D, easing: "linear" });
   hole.innerHTML = `<div class="fflip"><div class="face back"><span class="fb"></span></div><div class="face front"></div></div>`;
   hole.classList.remove("next");
-  fly.remove(); btn.remove();
+  fly.remove(); dim.remove(); btn.remove();
+  burst(hole, 14);
 }
 function turnOver(hole, card) {
   const flip = hole.querySelector(".fflip");
@@ -1198,7 +1363,8 @@ function turnOver(hole, card) {
 
 /* ---------- The three-card reading ---------- */
 function fairyStart(appear) {
-  F.stage = "intro"; F.deck = []; F.picks = []; F.busy = false;
+  F.stage = "intro"; F.deck = []; F.picks = []; F.busy = false; F.sel = null; F.pickFor = "";
+  document.querySelectorAll(".fconfirm").forEach(x => x.hidden = true);
   $("#fRead").hidden = true; $("#fRead").innerHTML = "";
   $("#fQList").innerHTML = ""; $("#fQTable").hidden = true; $("#fAsk").hidden = true;
   $("#fSlots").innerHTML = SLOT_KEYS.map(k => `<div class="fslot"><div class="lbl">${POS[k][0]}</div><div class="fhole" data-hole="${k}"></div><div class="nm"></div></div>`).join("");
@@ -1225,8 +1391,9 @@ async function fairyShuffle() {
   say("…swirling them through the starlight, whispering your name into every one…");
   await shufflePile(zone, ["s", "r"]);
   FF.focus = null; fairiesOn(false); fairiesOn(true);
-  say("The cards are spread across the table for you. Let your finger wander, and choose the card that calls to you for your Past.");
+  say("The cards are spread across the table for you. Touch them one by one, and choose the card that calls to you for your Past.");
   F.fan = F.deck.slice(0, fanGeom(zone).n);
+  F.pickFor = "your Past";
   await dealFan(zone, F.fan, pickSpread);
   $('[data-hole="past"]').classList.add("next");
   F.stage = "pick"; F.busy = false;
@@ -1236,32 +1403,29 @@ async function pickSpread(btn, card) {
   F.busy = true;
   const n = F.picks.length, key = SLOT_KEYS[n];
   F.picks.push(card); F.deck = F.deck.filter(c => c !== card);
+  F.fan = F.fan.filter(c => c !== card);
   const hole = $(`[data-hole="${key}"]`);
-  focusOn(hole, 50);
+  say("The fairies lift your card into the light…");
   await flyTo(btn, hole);
-  FF.focus = null;
+  focusOn(hole, 46);
+  turnOver(hole, card);
+  const nm = hole.parentNode.querySelector(".nm");
+  nm.textContent = CARDS[card.i].name + (card.rev ? " (reversed)" : ""); nm.classList.add("on");
+  await wait(1000);
+  FF.focus = null; fairiesOn(false); fairiesOn(true);
   if (F.picks.length < 3) {
     const nx = SLOT_KEYS[F.picks.length];
     $(`[data-hole="${nx}"]`).classList.add("next");
-    say(nx === "present" ? "Lovely. Now choose a card for your Present." : "And last of all, choose the card for your Future.");
+    F.pickFor = "your " + POS[nx][0];
+    say(nx === "present" ? "Lovely. Now look through the cards and choose one for your Present." : "And last of all, choose the card for your Future.");
     F.busy = false; return;
   }
-  F.stage = "reveal";
-  say("The fairies gather the rest of the deck… and turn your cards over.");
+  F.stage = "reveal"; F.pickFor = "";
+  say("The fairies gather the rest of the deck and set it aside for your questions…");
   const zone = $("#fZone");
   await gatherFan(zone);
   zone.style.setProperty("--zh", "0px");
-  await wait(500);
-  for (let k = 0; k < 3; k++) {
-    const hole = $(`[data-hole="${SLOT_KEYS[k]}"]`);
-    focusOn(hole, 46);
-    turnOver(hole, F.picks[k]);
-    const nm = hole.parentNode.querySelector(".nm");
-    const c = CARDS[F.picks[k].i];
-    nm.textContent = c.name + (F.picks[k].rev ? " (reversed)" : ""); nm.classList.add("on");
-    await wait(1100);
-  }
-  FF.focus = null; fairiesOn(false); fairiesOn(true);
+  await wait(600);
   showSpreadReading();
   F.stage = "read"; F.busy = false;
 }
@@ -1298,12 +1462,16 @@ function openAsk(again) {
   $("#fAsk h3").textContent = again ? "Ask the fairies another question" : "Is something on your heart? Ask the fairies a question";
   $("#fIdeas").innerHTML = FIDEAS.map(i => `<button type="button" data-idea="${i}">${esc(QUESTIONS[i][1])}</button>`).join("");
   $("#fAskText").value = "";
+  const left = F.deck.length, empty = left === 0;
+  $("#fAskForm").hidden = empty; $("#fIdeas").hidden = empty;
+  if (empty) $("#fAsk h3").textContent = "Every card in the deck has been drawn";
+  $("#fLeft").textContent = empty ? "The fairies have nothing left to deal. Start a new reading to shuffle a fresh deck." : `${left} card${left === 1 ? "" : "s"} left in the fairies’ deck`;
 }
 async function fairyAsk(text) {
   text = text.trim();
   if (!text || F.busy) return;
   F.busy = true; F.q = text; F.stage = "qshuffle";
-  if (F.deck.length < 1) F.deck = newDeck().filter(d => !F.picks.some(p => p.i === d.i));
+  if (!F.deck.length) { F.busy = false; openAsk(true); return; }
   $("#fAsk").hidden = true;
   const table = $("#fQTable"), zone = $("#fQZone");
   $("#fQText").textContent = "“" + text + "”";
@@ -1311,14 +1479,13 @@ async function fairyAsk(text) {
   showPile(zone, true);
   fairiesTo(table); fairiesOn(false); fairiesOn(true);
   table.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" });
-  say("The fairies listen to your question and mix the cards once more…");
-  await wait(900);
-  for (let i = F.deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [F.deck[i], F.deck[j]] = [F.deck[j], F.deck[i]]; }
+  say("The fairies listen to your question and bring back the same deck…");
   focusOn(zone.querySelector(".fpile .fb:last-child"), 60);
-  await shufflePile(zone, ["r", "r"]);
+  await wait(1500);
   FF.focus = null; fairiesOn(false); fairiesOn(true);
-  say("Hold your question in your heart… and choose one card.");
+  say("Hold your question in your heart… touch the cards, and choose the one that answers you.");
   F.fan = F.deck.slice(0, Math.min(fanGeom(zone).n, F.deck.length));
+  F.pickFor = "your question";
   await dealFan(zone, F.fan, pickQuestion);
   F.stage = "qpick"; F.busy = false;
 }
@@ -1326,25 +1493,21 @@ async function pickQuestion(btn, card) {
   if (F.busy || F.stage !== "qpick") return;
   F.busy = true;
   F.deck = F.deck.filter(c => c !== card);
-  const c = CARDS[card.i], cat = guessCat(F.q), tone = card.rev ? flipTone(c.tone) : c.tone, kw = card.rev ? c.rk : c.k;
-  const lens = LENS[cat][tone === "+" ? 0 : 1];
-  const tie = c.suit && SUIT_TIE[cat] ? (card.rev ? "" : SUIT_TIE[cat][c.suit]) : (!c.suit ? "As a Major Arcana card, this answer carries extra weight. It points to an important turning point rather than a passing moment." : "");
+  F.pickFor = "";
+  const c = CARDS[card.i], kw = card.rev ? c.rk : c.k, a = questionAnswer(F.q, card);
   const row = document.createElement("article");
   row.className = "fentry";
   row.innerHTML = `<div class="fhole"></div><div class="ftext wait">
-    <div class="eyebrow">${esc(CATS[cat])}</div>
+    <div class="eyebrow">${esc(a.label)}</div>
     <h3>${esc(F.q)}</h3>
     <div class="kw">${esc(c.name)}${card.rev ? " (reversed)" : ""} · ${esc(kw)}</div>
-    <span class="lean ${LEAN[tone][0]}">${LEAN[tone][1]}</span>
-    <p class="fv">The fairies whisper: ${lens}${esc(kw.split(",").slice(0, 2).join(" and").trim())}.</p>
-    <p>${esc(card.rev ? c.r : c.u)}</p>
-    ${tie ? `<p>${tie}</p>` : ""}
-    ${cat === "health" ? `<p class="disclaimer" style="text-align:left;margin:6px 0 0">Please see a doctor about any health concerns.</p>` : ""}
+    <span class="lean ${a.badge[0]}">${a.badge[1]}</span>
+    ${a.html}
   </div>`;
   $("#fQList").prepend(row);
   const hole = row.querySelector(".fhole");
+  say("The fairies lift your card into the light…");
   await flyTo(btn, hole);
-  say("The fairies turn your card over…");
   turnOver(hole, card);
   await wait(900);
   row.querySelector(".ftext").classList.remove("wait");
@@ -1363,6 +1526,7 @@ function fairyInit() {
   $("#fZone").addEventListener("click", e => { if (e.target.closest(".fpile")) fairyShuffle(); });
   $("#fAskForm").addEventListener("submit", e => { e.preventDefault(); fairyAsk($("#fAskText").value); });
   $("#fIdeas").addEventListener("click", e => { const b = e.target.closest("[data-idea]"); if (b) fairyAsk(QUESTIONS[+b.dataset.idea][1]); });
+  document.addEventListener("click", e => { if (e.target.closest("[data-confirm]")) confirmCard(); });
   $("#fRestart").onclick = () => { if (!F.busy) { fairyStart(); $("#fTable").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" }); } };
   document.addEventListener("visibilitychange", () => fairiesOn(!document.hidden && !document.querySelector('[data-section="fairy"]').hidden));
 }

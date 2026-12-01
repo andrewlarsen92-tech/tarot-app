@@ -1,6 +1,6 @@
 # Fairies Tell
 
-A one-page web app for tarot readers. Start on the home page, pick the cards drawn for one of 9 reading spreads (One-Card, Past/Present/Future, Mind/Body/Spirit, Love, Career, Two Paths, Horseshoe, Celtic Cross, Year Ahead) or for common questions, generate a report, and give the client a QR code that opens their reading on their phone so they can save it as a PDF.
+A one-page web app for tarot readers. Start on the home page. Fairy Reading offers 9 spreads (One-Card, Past/Present/Future, Mind/Body/Spirit, Love, Career, Two Paths, Horseshoe, Celtic Cross, Year Ahead) read one card at a time; In Person Reading lets a reader pick the cards drawn for Past / Present / Future or for common questions, generate a report, and give the client a QR code that opens their reading on their phone so they can save it as a PDF.
 
 - Everything lives in `index.html`. No build step and no database: each reading is stored inside its own link.
 - Hosted on Vercel as a static site (import this repository, no settings needed).

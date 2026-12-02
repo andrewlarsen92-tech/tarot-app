@@ -596,6 +596,12 @@ body.client .tabbar { display: none; }
 .pmember { color: var(--yellow); font-weight: 700; }
 .fasklock { background: rgba(255,134,200,.14); border: 1px solid var(--pink); border-radius: 14px; padding: 14px 16px; margin: 10px 0; text-align: center; }
 .fasklock p { margin: 0 0 12px; color: var(--cream); }
+.giftform { margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(251,233,207,.18); }
+.giftrow { display: flex; gap: 8px; }
+.giftrow input { flex: 1; min-width: 0; text-transform: uppercase; }
+.giftrow .reveal { flex: none; }
+.accsent { text-align: center; }
+.accsent h3 { font-size: 1.5rem; color: var(--yellow); margin: 4px 0 8px; }
 .accplan { display: inline-block; padding: 3px 12px; border-radius: 999px; background: rgba(255,217,59,.16); border: 1px solid var(--yellow); color: var(--yellow); font-weight: 700; font-size: .85rem; }
 .plockbox { text-align: center; max-width: 620px; margin-inline: auto; }
 .plockbox h3 { font-size: 1.45rem; color: var(--cream); margin: 6px 0 8px; }
@@ -1540,25 +1546,28 @@ function renderAccount() {
     <p>You stay signed in on this device until you tap Sign out.</p>
     <p>${hasPremium() ? "Every reading you reveal is saved to your account, so sign in with the same email on your phone, tablet or computer and your reading history will be there." : "🔒 Reading history and keeping your readings on all your devices are part of <strong>Premium</strong>."}</p>
     ${msg}
-    <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><a class="reveal small" href="#history">See my readings</a>${hasPremium() ? "" : `<button class="gopremium small" type="button" data-premium>✦ Upgrade to Premium</button>`}${hasPremium() && (ACC.user.app_metadata || {}).stripe_customer ? `<button class="secondary small" type="button" id="accManage"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Opening…" : "Manage my membership"}</button>` : ""}<button class="secondary small" type="button" id="accRename">Change my name</button><button class="secondary small" type="button" id="accOut">Sign out</button></div>`;
-  else if (ACC.sent) h = `<p>We emailed a sign-in code to <strong>${esc(ACC.sent)}</strong>.</p>
-    <form class="accform" id="accCodeForm">
-      <label for="accCode">Type the code from the email</label>
-      <input type="text" id="accCode" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" placeholder="123456">
-      <button class="reveal small" type="submit"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Checking…" : "Sign in"}</button>
-    </form>
-    <p class="hint" style="margin-top:12px">Or tap the link in the email. It can take a minute to arrive, so check your spam folder too.</p>
+    <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><a class="reveal small" href="#history">See my readings</a>${hasPremium() ? "" : `<button class="gopremium small" type="button" data-premium>✦ Upgrade to Premium</button>`}${hasPremium() && (ACC.user.app_metadata || {}).stripe_customer ? `<button class="secondary small" type="button" id="accManage"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Opening…" : "Manage my membership"}</button>` : ""}<button class="secondary small" type="button" id="accRename">Change my name</button><button class="secondary small" type="button" id="accOut">Sign out</button></div>${!hasPremium() && ACC.cfg.stripe ? `
+    <form class="accform giftform" id="accGiftForm">
+      <label for="accGift">Have a gift code?</label>
+      <div class="giftrow"><input type="text" id="accGift" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Gift code"><button class="reveal small" type="submit"${GIFT.busy ? " disabled" : ""}>${GIFT.busy ? "Checking…" : "Use code"}</button></div>
+      ${GIFT.err ? `<p class="accmsg">${esc(GIFT.err)}</p>` : ""}
+    </form>` : ""}`;
+  else if (ACC.sent) h = `<div class="accsent"><div class="plico" aria-hidden="true">💌</div>
+    <h3>Check your email</h3>
+    <p>We sent a link to <strong>${esc(ACC.sent)}</strong>.</p>
+    <p>Open the email and tap the link to verify your email and sign in. It brings you straight back to Fairies Tell, signed in.</p>
+    <p class="hint">It can take a minute to arrive. If you can’t find it, check your spam folder.</p></div>
     ${msg}
     <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><button class="secondary small" type="button" id="accAgain">Use a different email</button></div>`;
   else {
     const create = ACC.mode !== "signin";
     h = `<div class="acctabs" role="tablist"><button type="button" role="tab" data-accmode="create" aria-selected="${create}">Create account</button><button type="button" role="tab" data-accmode="signin" aria-selected="${!create}">Sign in</button></div>
-    <p>${create ? "An account is <strong>optional</strong>. With one, your readings are saved to your account so you can see them on any phone or computer. There is no password: we email you a code to sign in." : "Welcome back! Enter your email and we will send you a code to sign in. There is no password."}</p>
+    <p>${create ? "An account is <strong>optional</strong>. With one, your readings are saved to your account so you can see them on any phone or computer. There is no password: we email you a link to sign in." : "Welcome back! Enter your email and we will send you a link to sign in. There is no password."}</p>
     <form class="accform" id="accForm">
       ${create ? `<label for="accName">Your name</label><input type="text" id="accName" required maxlength="40" autocomplete="name" placeholder="Your name">` : ""}
       <label for="accEmail">Your email</label>
       <input type="email" id="accEmail" required autocomplete="email" inputmode="email" placeholder="you@example.com">
-      <button class="reveal small" type="submit"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Sending…" : create ? "Create my account" : "Email me a sign-in code"}</button>
+      <button class="reveal small" type="submit"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Sending…" : create ? "Create my account" : "Email me a sign-in link"}</button>
     </form>${msg}`;
   }
   $("#accBody").innerHTML = h;
@@ -1570,18 +1579,9 @@ async function accSend(email, name) {
   if (name) options.data = { name };
   const { error } = await ACC.sb.auth.signInWithOtp({ email, options });
   ACC.busy = false;
-  if (error) ACC.msg = /rate|seconds/i.test(error.message) ? "Please wait a minute before asking for another code." : "That did not work: " + error.message;
+  if (error) ACC.msg = /rate|seconds/i.test(error.message) ? "Please wait a minute before asking for another email." : "That did not work: " + error.message;
   else ACC.sent = email;
   renderAccount();
-}
-async function accVerify(code) {
-  if (!ACC.sb || ACC.busy || !ACC.sent) return;
-  ACC.busy = true; ACC.msg = ""; renderAccount();
-  const { error } = await ACC.sb.auth.verifyOtp({ email: ACC.sent, token: code, type: "email" });
-  ACC.busy = false;
-  if (error) ACC.msg = /expired|invalid/i.test(error.message) ? "That code did not work or has expired. Check it, or ask for a new one." : "That did not work: " + error.message;
-  else { ACC.sent = ""; if (location.hash !== "#account") location.hash = "#account"; }
-  accRefresh();
 }
 async function accSetName(name) {
   if (!ACC.sb || ACC.busy || !name) return;
@@ -1727,6 +1727,17 @@ async function manageMembership() {
   ACC.busy = true; ACC.msg = ""; renderAccount();
   try { location.href = await postApi("/api/portal"); }
   catch (e) { ACC.busy = false; ACC.msg = e.message; renderAccount(); }
+}
+/* A gift code from Stripe gives this account Premium for life. */
+const GIFT = { busy: false, err: "" };
+async function redeemGift(code) {
+  GIFT.busy = true; GIFT.err = ""; renderAccount();
+  try {
+    const r = await fetch("/api/redeem", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await authToken() }, body: JSON.stringify({ code }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.premium) throw new Error(j.error || "That code didn’t work.");
+    GIFT.busy = false; await premiumCheck(1);
+  } catch (e) { GIFT.busy = false; GIFT.err = e.message; renderAccount(); }
 }
 /* Back from Checkout: Stripe tells our server within a few seconds, then the account shows Premium. */
 async function premiumCheck(n, sessionId) {
@@ -2974,7 +2985,7 @@ function start() {
   $("#accBody").addEventListener("submit", e => {
     const id = e.target.id; if (!/^acc/.test(id)) return; e.preventDefault();
     if (id === "accForm") { const v = $("#accEmail").value.trim(), n = $("#accName") ? $("#accName").value.trim() : ""; if (v) accSend(v, n); }
-    if (id === "accCodeForm") { const c = $("#accCode").value.replace(/\D/g, ""); if (c) accVerify(c); }
+    if (id === "accGiftForm") { const c = $("#accGift").value.trim(); if (c) redeemGift(c); }
     if (id === "accNameForm") { const n = $("#accNameNew").value.trim(); if (n) accSetName(n); }
   });
   $("#accBody").addEventListener("click", e => {

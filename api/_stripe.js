@@ -3,7 +3,7 @@
 // webhook that tells the app about payments, and the "manage my membership"
 // page. Each step first looks for what already exists, so running it again
 // never makes duplicates.
-const { stripe, setAppMeta } = require("./_lib");
+const { stripe, setAppMeta, getUserAdmin } = require("./_lib");
 
 const APP = "fairies-tell";
 const SITE = (process.env.SITE_URL || "https://fairiestell.com").replace(/\/+$/, "");
@@ -70,17 +70,48 @@ async function ensurePortal(s, prices) {
   return c.id;
 }
 
+// A gift code that gives Premium for life, for Andrew and anyone he gives it to.
+// It lives in Stripe (Product catalog > Coupons > "Fairies Tell Gift"), never in
+// this public code. More codes can be added to that coupon in Stripe, and any
+// code can be switched off there.
+async function ensureGift(s) {
+  const list = await s.coupons.list({ limit: 100 });
+  let coupon = list.data.find(c => c.metadata && c.metadata.app === APP && c.metadata.kind === "gift");
+  if (!coupon) coupon = await s.coupons.create({ name: "Fairies Tell Gift: Premium for life", percent_off: 100, duration: "forever", metadata: { app: APP, kind: "gift" } });
+  const codes = await s.promotionCodes.list({ coupon: coupon.id, active: true, limit: 10 });
+  if (!codes.data.length) {
+    const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", bytes = require("crypto").randomBytes(8);
+    const code = "FAIRY" + [...bytes].map(b => abc[b % abc.length]).join("");
+    await s.promotionCodes.create({ promotion: { type: "coupon", coupon: coupon.id }, code, metadata: { app: APP } });
+  }
+  return coupon.id;
+}
+// Is this a working gift code? Checked with Stripe every time.
+async function isGiftCode(s, code) {
+  const clean = String(code || "").trim().toUpperCase();
+  if (!/^[A-Z0-9_-]{4,40}$/.test(clean)) return false;
+  const list = await s.promotionCodes.list({ code: clean, active: true, limit: 5 });
+  for (const pc of list.data) {
+    if (pc.expires_at && pc.expires_at * 1000 < Date.now()) continue;
+    const c = (pc.promotion && pc.promotion.coupon) || pc.coupon;
+    const coupon = typeof c === "string" ? await s.coupons.retrieve(c) : c;
+    if (coupon && coupon.valid !== false && coupon.metadata && coupon.metadata.app === APP && coupon.metadata.kind === "gift") return true;
+  }
+  return false;
+}
+
 // Runs every step once per server instance. Prices must work for payments to
 // start; the webhook and membership page are tried each time until they work.
 let done = null;
 async function setup(force) {
   const s = stripe(); if (!s) throw new Error("STRIPE_SECRET_KEY is not set");
-  if (done && !force && done.webhook && done.portal) return done;
-  const r = done && !force ? done : { prices: null, webhook: null, portal: null, errors: {} };
+  if (done && !force && done.webhook && done.portal && done.gift) return done;
+  const r = done && !force ? done : { prices: null, webhook: null, portal: null, gift: null, errors: {} };
   r.errors = {};
   try { if (!r.prices) r.prices = await ensurePrices(s); } catch (e) { r.errors.prices = e.message; }
   try { if (!r.webhook) r.webhook = await ensureWebhook(s); } catch (e) { r.errors.webhook = e.message; }
   try { if (!r.portal && r.prices) r.portal = await ensurePortal(s, r.prices); } catch (e) { r.errors.portal = e.message; }
+  try { if (!r.gift) r.gift = await ensureGift(s); } catch (e) { r.errors.gift = e.message; }
   if (r.prices) done = r;
   return r;
 }
@@ -91,9 +122,14 @@ async function applySubscription(sub, fallbackUser) {
   const userId = (sub.metadata && sub.metadata.user_id) || fallbackUser;
   if (!userId) return null;
   const customer = typeof sub.customer === "string" ? sub.customer : sub.customer && sub.customer.id;
-  const premium = LIVE.includes(sub.status);
+  let premium = LIVE.includes(sub.status);
+  if (!premium) {
+    // Gift code members keep Premium for life, even if a paid plan ends.
+    const u = await getUserAdmin(userId).catch(() => null);
+    if (u && u.app_metadata && u.app_metadata.gift) premium = true;
+  }
   await setAppMeta(userId, { premium, stripe_customer: customer || null, premium_status: sub.status });
   return premium;
 }
 
-module.exports = { setup, applySubscription, PLANS, WEBHOOK_URL, EVENTS };
+module.exports = { setup, applySubscription, isGiftCode, PLANS, WEBHOOK_URL, EVENTS };

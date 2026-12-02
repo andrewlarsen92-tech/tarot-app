@@ -1499,6 +1499,10 @@ async function accInit() {
     const { data } = await ACC.sb.auth.getSession();
     ACC.user = data.session ? data.session.user : null;
     if (ACC.user) cloudSync();
+    const pairId = new URLSearchParams(location.search).get("pair");
+    if (pairId) { history.replaceState(null, "", location.pathname + location.hash); if (data.session && isHomeScreenApp() === false) await pairHandOver(pairId, data.session); }
+    if (!ACC.user) pairPoll();
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !ACC.user && store.get("ft.pair", null)) pairPoll(); });
     if (/[?&]premium=1/.test(location.search)) {
       const sid = new URLSearchParams(location.search).get("session_id") || "";
       history.replaceState(null, "", location.pathname + location.hash);
@@ -1552,10 +1556,15 @@ function renderAccount() {
       <div class="giftrow"><input type="text" id="accGift" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Gift code"><button class="reveal small" type="submit"${GIFT.busy ? " disabled" : ""}>${GIFT.busy ? "Checking…" : "Use code"}</button></div>
       ${GIFT.err ? `<p class="accmsg">${esc(GIFT.err)}</p>` : ""}
     </form>` : ""}`;
+  else if (ACC.paired) h = `<div class="accsent"><div class="plico" aria-hidden="true">✨</div>
+    <h3>You’re signed in!</h3>
+    <p>Go back to the <strong>Fairies Tell app</strong> on your Home Screen. It signs you in by itself in a few seconds.</p>
+    <p class="hint">You can close this page.</p></div>`;
   else if (ACC.sent) h = `<div class="accsent"><div class="plico" aria-hidden="true">💌</div>
     <h3>Check your email</h3>
     <p>We sent a link to <strong>${esc(ACC.sent)}</strong>.</p>
     <p>Open the email and tap the link to verify your email and sign in. It brings you straight back to Fairies Tell, signed in.</p>
+    ${store.get("ft.pair", null) ? `<p><strong>Keep this app open.</strong> When you tap the link, it may open in Safari. This app then signs you in by itself.</p>` : ""}
     <p class="hint">It can take a minute to arrive. If you can’t find it, check your spam folder.</p></div>
     ${msg}
     <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><button class="secondary small" type="button" id="accAgain">Use a different email</button></div>`;
@@ -1576,12 +1585,46 @@ async function accSend(email, name) {
   if (!ACC.sb || ACC.busy) return;
   ACC.busy = true; ACC.msg = ""; ACC.pendingName = name || ""; renderAccount();
   const options = { emailRedirectTo: location.origin + "/", shouldCreateUser: true };
+  /* In the Home Screen app, the email link opens in Safari instead. A pair id lets the app pick up that sign-in. */
+  let pid = "";
+  if (isHomeScreenApp()) { pid = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join(""); options.emailRedirectTo += "?pair=" + pid; }
   if (name) options.data = { name };
   const { error } = await ACC.sb.auth.signInWithOtp({ email, options });
   ACC.busy = false;
   if (error) ACC.msg = /rate|seconds/i.test(error.message) ? "Please wait a minute before asking for another email." : "That did not work: " + error.message;
-  else ACC.sent = email;
+  else { ACC.sent = email; if (pid) { store.set("ft.pair", { id: pid, ts: Date.now() }); pairPoll(); } }
   renderAccount();
+}
+const isHomeScreenApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+/* The Home Screen app waits here for the email link (opened in Safari) to hand over the sign-in. */
+let pairTimer = 0;
+async function pairPoll() {
+  clearTimeout(pairTimer);
+  const p = store.get("ft.pair", null);
+  if (!p || !ACC.sb || ACC.user) return;
+  if (Date.now() - p.ts > 20 * 60 * 1000) { store.set("ft.pair", null); return; }
+  if (document.visibilityState === "visible") {
+    try {
+      const j = await (await fetch("/api/pair?id=" + p.id, { cache: "no-store" })).json();
+      if (j.refresh_token) {
+        const { error } = await ACC.sb.auth.refreshSession({ refresh_token: j.refresh_token });
+        store.set("ft.pair", null);
+        if (!error) { ACC.sent = ""; location.hash = "#account"; return; }
+        ACC.msg = "That did not work. Please ask for a new sign-in email."; ACC.sent = ""; accRefresh(); return;
+      }
+    } catch (e) {}
+  }
+  pairTimer = setTimeout(pairPoll, 3000);
+}
+/* In Safari, after the email link: hand the sign-in to the Home Screen app that asked for it. */
+async function pairHandOver(id, session) {
+  try {
+    const r = await fetch("/api/pair", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ id, refresh_token: session.refresh_token }) });
+    if (!r.ok) return;
+    ACC.paired = true;
+    await ACC.sb.auth.signOut({ scope: "local" });
+    ACC.user = null; location.hash = "#account"; accRefresh();
+  } catch (e) {}
 }
 async function accSetName(name) {
   if (!ACC.sb || ACC.busy || !name) return;

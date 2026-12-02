@@ -1399,6 +1399,61 @@ function spreadSummaryAny(sp, picks) {
 }
 
 /* =========================================================
+   USAGE STATS for the owner's private page (/admin).
+   Small events go to /api/track: app opened, time spent, pages, spreads
+   started and finished, questions asked, AI reader use, Premium interest.
+   Card picks and reading results are not sent. The owner's own browser
+   can opt out from the /admin page (localStorage "ft.owner").
+   ========================================================= */
+const TR = { q: [], dev: "", visit: Math.random().toString(36).slice(2, 12), tok: "", secs: 0, active: Date.now(), last: "", seenQ: new Set(), off: false };
+function trOs() {
+  const u = navigator.userAgent || "";
+  if (/iPhone|iPod/.test(u)) return "iPhone";
+  if (/iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return "iPad";
+  if (/Android/.test(u)) return /Mobile/.test(u) ? "Android phone" : "Android tablet";
+  if (/Macintosh/.test(u)) return "Mac";
+  if (/Windows/.test(u)) return "Windows";
+  return "Other";
+}
+function track(kind, name, value, meta) {
+  if (TR.off) return;
+  TR.q.push([kind, name == null ? "" : String(name).slice(0, 120), value == null ? null : value, meta || null, Date.now()]);
+  if (TR.q.length >= 30) trFlush();
+}
+async function trFlush(leaving) {
+  if (TR.off || !TR.q.length) return;
+  if (!leaving) { try { TR.tok = (await authToken()) || ""; } catch (e) { } }
+  const e = TR.q.splice(0, 40);
+  const body = JSON.stringify({ d: TR.dev, v: TR.visit, t: TR.tok, e });
+  if (leaving && navigator.sendBeacon && navigator.sendBeacon("/api/track", new Blob([body], { type: "application/json" }))) return;
+  fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => { });
+}
+function trTime() { if (TR.secs > 0) { track("time", "", TR.secs); TR.secs = 0; } }
+/* A question's topic, the same way the fairies read it (Love, Money, Friendship...) */
+function qTopic(text) {
+  const x = " " + String(text).toLowerCase().replace(/[’']/g, "'") + " ";
+  const t = QTOPICS.find(tp => tp[1].test(x));
+  return t ? t[3] : CATS[guessCat(text)] || "General";
+}
+function trInit() {
+  if (store.get("ft.owner", false)) { TR.off = true; return; }
+  TR.dev = store.get("ft.dev", "");
+  if (!/^[a-z0-9]{8,40}$/.test(TR.dev)) { TR.dev = (Date.now().toString(36) + Math.random().toString(36).slice(2, 12)).replace(/[^a-z0-9]/g, ""); store.set("ft.dev", TR.dev); }
+  track("open", /^#reading=/.test(location.hash) ? "qr" : "app", null, { os: trOs(), pwa: isHomeScreenApp() === true, signed: !!store.get("ft.who", null) });
+  const awake = () => { TR.active = Date.now(); };
+  ["pointerdown", "keydown", "scroll", "touchstart"].forEach(ev => addEventListener(ev, awake, { passive: true }));
+  // Count time only while the app is on screen and someone touched it in the last 2 minutes.
+  setInterval(() => { if (document.visibilityState === "visible" && Date.now() - TR.active < 120000) TR.secs += 5; }, 5000);
+  setInterval(() => { if (TR.secs >= 60) trTime(); trFlush(); }, 60000);
+  setTimeout(trFlush, 4000);
+  const away = () => { trTime(); trFlush(true); };
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") away(); else TR.active = Date.now(); });
+  addEventListener("pagehide", away);
+}
+let trSearchT = null;
+function trSearch(q) { clearTimeout(trSearchT); q = q.trim(); if (q.length >= 3) trSearchT = setTimeout(() => track("search", q.toLowerCase()), 1500); }
+
+/* =========================================================
    READING HISTORY (saved on this device)
    entry: { id, ts, k: "s:<spread id>" | "q" | "f", d: reading data }
    ========================================================= */
@@ -1493,7 +1548,7 @@ async function accInit() {
     ACC.sb.auth.onAuthStateChange((ev, session) => {
       const was = ACC.user && ACC.user.id;
       ACC.user = session ? session.user : null;
-      if (ACC.user && ACC.user.id !== was) { cloudSync(); if (!accName() && ACC.pendingName) accSetName(ACC.pendingName); if (/access_token|type=magiclink|type=signup/.test(location.hash) || ev === "SIGNED_IN" && /^#?$/.test(location.hash)) location.hash = "#account"; }
+      if (ACC.user && ACC.user.id !== was) { if (ev === "SIGNED_IN") { track("signin"); setTimeout(trFlush, 800); } cloudSync(); if (!accName() && ACC.pendingName) accSetName(ACC.pendingName); if (/access_token|type=magiclink|type=signup/.test(location.hash) || ev === "SIGNED_IN" && /^#?$/.test(location.hash)) location.hash = "#account"; }
       accRefresh();
     });
     const { data } = await ACC.sb.auth.getSession();
@@ -1696,7 +1751,7 @@ function homeSearch(q) {
 }
 let cardInfoFocus = null;
 function openCardInfo(i) {
-  const c = CARDS[i]; cardInfoFocus = document.activeElement;
+  const c = CARDS[i]; cardInfoFocus = document.activeElement; track("card", c.name);
   $("#cardInfoBody").innerHTML = `<div class="cinfo"><img src="/cards/${c.id}.webp" alt="${esc(c.name)}" width="480" height="720"><div>
     <div class="eyebrow">${esc(c.group)}</div><h3 id="cardInfoTitle">${esc(c.name)}</h3>
     <h4>Upright: ${esc(c.k)}</h4><p>${esc(c.u)}</p>
@@ -1738,7 +1793,7 @@ function renderPlans() {
     : PAY.err ? esc(PAY.err) : ACC.user ? `Premium will be added to your account, <strong>${esc(accName() || ACC.user.email)}</strong>.` : `You will need a free account first, so Premium stays with you on every device. <a href="#account" data-premclose>Create one or sign in</a>.`;
 }
 function openPremium() {
-  premFocus = document.activeElement; renderPlans();
+  premFocus = document.activeElement; renderPlans(); track("premium_view");
   $("#premium").hidden = false; document.body.style.overflow = "hidden";
   $("#premium .deck").scrollTop = 0;
   setTimeout(() => $("#premClose").focus(), 30);
@@ -1760,6 +1815,7 @@ async function postApi(path, body) {
 /* Premium: Stripe's secure Checkout page. The server adds the 7-day free trial and links the payment to this account. */
 async function choosePlan(id) {
   if (!payReady() || PAY.busy || !PREMIUM_PLANS.some(x => x.id === id)) return;
+  track("checkout", id, null, { signed: !!ACC.user });
   if (!ACC.user) { closePremium(); location.hash = "#account"; return; }
   PAY.busy = id; PAY.err = ""; renderPlans();
   try { location.href = await postApi("/api/checkout", { plan: id }); }
@@ -1872,6 +1928,7 @@ function aiRender() {
 async function aiSend(text) {
   text = (text || "").trim();
   if (AI.busy || !text || AI.msgs.filter(m => m.role === "user").length >= AI_MAX) return;
+  track("ai", AI.msgs.length ? "follow-up" : "first"); trFlush();
   AI.msgs.push({ role: "user", content: text }); AI.busy = true; AI.err = ""; AI.live = ""; aiRender();
   let out = "";
   try {
@@ -1946,6 +2003,7 @@ function openSpreadInfo(id) {
     ${sp.id === "year" ? `<p class="hint">Each card shows the main theme of its month, starting from the month of the reading.</p>` : ""}`;
   $("#spStart").dataset.sp = sp.id;
   const locked = isLocked(sp.id), used = !locked && usedToday(sp.id);
+  if (locked || used) track("locked", sp.name, null, { why: locked ? "premium" : "daily" });
   $("#spStart").textContent = locked || used ? "✦ Upgrade to Premium ✦" : "✦ Start this reading ✦";
   $("#spStart").disabled = false;
   $("#spStart").dataset.upgrade = locked || used ? "1" : "";
@@ -2086,6 +2144,7 @@ function renderDeck() {
 }
 function place(i) {
   const t = target(deckKey); const key = deckKey;
+  if (key[0] === "s" && state.spread.every(p => p.i == null)) track("spread_start", spreadById(state.sp).name, null, { mode: "inperson", id: state.sp });
   t.i = i; t.rev = deckRev; justPlaced = key; save();
   closeDeck(); rerender(key);
 }
@@ -2104,6 +2163,7 @@ function revealSpread() {
   if (missing.length) { $("#s-status").textContent = "Choose a card for " + (missing.length > 3 ? missing.length + " more positions" : missing.join(" and ")) + " first."; $("#s-report").innerHTML = ""; return; }
   $("#s-status").textContent = "";
   const d = spreadData();
+  if (!state.hid) track("spread_done", sp.name, null, { mode: "inperson", id: sp.id });
   state.hid = histPut(state.hid, "s:" + sp.id, d); save();
   $("#s-report").innerHTML = spreadReport(d) + shareBlock(d);
   renderSpreadMore(); renderAiBoxes();
@@ -2116,6 +2176,11 @@ function revealQuestions() {
   $("#q-status").textContent = without ? `${without} question${without > 1 ? "s" : ""} without a card ${without > 1 ? "were" : "was"} left out.` : "";
   const d = questionData();
   state.qhid = histPut(state.qhid, "q", d); save();
+  state.qs.filter(x => x.i != null).forEach(x => {
+    const text = x.qi === -1 ? x.text : QUESTIONS[x.qi][1], key = state.qhid + "|" + text;
+    if (TR.seenQ.has(key)) return; TR.seenQ.add(key);
+    track("question", x.qi === -1 ? qTopic(text) : CATS[QUESTIONS[x.qi][0]], null, { mode: "inperson", text, preset: x.qi !== -1 });
+  });
   $("#q-report").innerHTML = questionsReport(d) + shareBlock(d);
   $("#q-report").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
@@ -2150,6 +2215,7 @@ function show(hash) {
   applyLocks();
   fairyShow(view === "fairy");
   if (curView !== null && curView !== sec + "/" + (arg || "")) scrollTo(0, 0);
+  if (TR.last !== sec) { TR.last = sec; track("view", { home: "Home", history: "History", historyitem: "Saved reading", account: "Account", fairy: "Fairy Reading", spread: "In Person", questions: "Questions" }[sec] || sec); }
   curView = sec + "/" + (arg || "");
 }
 
@@ -2706,6 +2772,7 @@ function fairyChoose() {
 function fairyBegin(id) {
   if (isLocked(spreadById(id).id) || usedToday(spreadById(id).id)) { openSpreadInfo(id); return; }
   F.sp = spreadById(id).id;
+  track("spread_start", spreadById(id).name, null, { mode: "fairy", id: F.sp });
   $("#fChoose").hidden = true; $("#fPlay").hidden = false;
   $("#fTitle").textContent = F.sp === "ppf" ? "A Reading by the Fairies" : spreadById(F.sp).name;
   fairyStart();
@@ -2854,6 +2921,7 @@ function fairyFinish(scrollEl) {
   const box = $("#fRead"), sp = fSpread();
   box.insertAdjacentHTML("beforeend", fairySummary(F.sp, F.picks, today()) + `<p class="disclaimer">Tarot is a tool for reflection and guidance. It does not replace professional medical, legal or financial advice.</p>`);
   F.answered = []; F.hid = null; fairySave();
+  track("spread_done", sp.name, null, { mode: "fairy", id: F.sp });
   box.insertAdjacentHTML("beforeend", `<div class="aibox" data-aibox="f"></div>`); renderAiBoxes();
   say(sp.pos.length === 1 ? "Here is what the fairies see for you. Read it slowly, and see what feels true." : "That is your whole reading. The fairies’ message for you is at the end.");
   (scrollEl || box).scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
@@ -2926,6 +2994,7 @@ function fairyAsk(text) {
   if (!hasPremium()) { openPremium(); return; }
   if (!F.deck.length) { openAsk(true); return; }
   F.q = text; F.stage = "qpick"; F.pickFor = "your question";
+  track("question", qTopic(text), null, { mode: "fairy", text, preset: QUESTIONS.some(q => q[1] === text) });
   $("#fAsk").hidden = true;
   const q = $("#fQNow"); q.textContent = "“" + text + "”"; q.hidden = false;
   document.querySelector(".fsay").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
@@ -3010,6 +3079,7 @@ function printPage() { window.print(); }
 addEventListener("beforeprint", () => { printScroll = scrollY; scrollTo(0, 0); });
 addEventListener("afterprint", () => { if (printScroll != null) { scrollTo(0, printScroll); printScroll = null; } });
 function start() {
+  trInit();
   stars();
   fairyInit();
   $("#appName").textContent = appName();
@@ -3060,7 +3130,7 @@ function start() {
   $("#aiText").addEventListener("input", e => { const t = e.target; t.style.height = ""; t.style.height = Math.min(t.scrollHeight, 120) + "px"; });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#aiChat").hidden) closeAi(); });
   // Home: search, tiles, card details
-  $("#hSearch").addEventListener("input", e => homeSearch(e.target.value));
+  $("#hSearch").addEventListener("input", e => { homeSearch(e.target.value); trSearch(e.target.value); });
   $("#hResults").addEventListener("click", e => {
     const sp = e.target.closest("[data-rsp]"), cd = e.target.closest("[data-rcard]");
     if (sp) openSpreadInfo(sp.dataset.rsp);
@@ -3110,7 +3180,7 @@ function start() {
     const x = e.target.closest("[data-remove]"); if (x) { state.qs.splice(+x.dataset.remove, 1); save(); renderBank(); renderChosen(); return; }
     const c = e.target.closest("[data-copy]");
     if (c) { const t = c.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { c.textContent = "Copied"; }, () => { c.textContent = "Copy failed"; }); }
-    if (e.target.closest("[data-print]")) printPage();
+    if (e.target.closest("[data-print]")) { track("share", "print"); printPage(); }
   });
 
   // Deck picker

@@ -23,6 +23,7 @@ module.exports = async (req, res) => {
   rows.push([!!r.prices, "Premium product with $4.99 / month and $29.99 / year prices", esc(r.errors.prices)]);
   rows.push([!!r.webhook, "Payment messages sent to " + WEBHOOK_URL, esc(r.errors.webhook)]);
   rows.push([!!r.portal, "“Manage my membership” page", esc(r.errors.portal)]);
+  rows.push([!!r.gift, "Gift code for free Premium for life", r.gift ? "Find the code in Stripe: Product catalog → Coupons → “Fairies Tell Gift: Premium for life”." : esc(r.errors.gift)]);
   const ok = rows.every(x => x[0]);
   res.end(page(rows, ok ? "All set! The Start free trial buttons in the app now work." : "Something is missing. If it says permission, give the Stripe key that permission, then open this page again."));
 };

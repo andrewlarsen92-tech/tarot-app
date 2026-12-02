@@ -59,6 +59,11 @@ async function setAppMeta(userId, meta) {
   if (!r.ok) throw new Error("Supabase update failed: " + r.status + " " + (await r.text()).slice(0, 200));
 }
 
+async function getUserAdmin(userId) {
+  const r = await fetch(supaUrl() + "/auth/v1/admin/users/" + encodeURIComponent(userId), { headers: { apikey: supaAdmin(), Authorization: "Bearer " + supaAdmin() } });
+  return r.ok ? r.json() : null;
+}
+
 // The address the visitor is using (fairiestell.com, www, or a preview), so
 // Stripe sends them back to the same place.
 function origin(req) {
@@ -74,4 +79,4 @@ function stripe() {
   return stripeClient;
 }
 
-module.exports = { pick, supaUrl, supaAnon, supaAdmin, send, readRaw, readJson, currentUser, isPremium, setAppMeta, origin, stripe };
+module.exports = { pick, supaUrl, supaAnon, supaAdmin, send, readRaw, readJson, currentUser, isPremium, setAppMeta, getUserAdmin, origin, stripe };

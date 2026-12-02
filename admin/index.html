@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Fairies Tell Stats</title>
+<meta name="theme-color" content="#0B2E6F">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Fraunces:opsz,wght@9..144,500..800&family=Karla:wght@400;500;700&display=swap">
+<style>
+/* The owner's private stats page. Same palette as the app, calmer layout: tiles on top, then charts, then the accounts table. */
+:root {
+  --royal: #0A72E8; --navy: #0B2E6F; --navy-2: #082457; --navy-3: #123E8C;
+  --cream: #FBE9CF; --yellow: #FFD93B; --pink: #FF86C8; --sky: #5BB0F5;
+  --ink: var(--cream); --muted: #CFE4FF; --line: rgba(251,233,207,.22); --line-soft: rgba(251,233,207,.12);
+  --panel: rgba(8,36,87,.88); --good: #8FE3B0;
+  --s-free: var(--sky); --s-prem: var(--yellow);
+  --head: "Shrikhand", Georgia, serif; --display: "Fraunces", Georgia, serif; --body: "Karla", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(90% 40% at 50% 0%, #1a5fc4 0%, rgba(26,95,196,0) 70%) fixed, var(--navy-2); color: var(--ink); font: 15px/1.5 var(--body); }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 60px; padding-top: max(18px, env(safe-area-inset-top)); }
+h1, h2, h3 { margin: 0; font-weight: 400; }
+h1 { font-family: var(--head); font-size: 26px; color: var(--yellow); letter-spacing: .3px; }
+h2 { font-family: var(--display); font-weight: 700; font-size: 18px; }
+.sub { color: var(--muted); font-size: 13px; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.btn { background: var(--yellow); color: var(--navy-2); border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 700; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.btn:focus-visible, select:focus-visible, input:focus-visible, th button:focus-visible, .chip:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+input[type=password], input[type=search], select { background: rgba(255,255,255,.07); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 42px; }
+select option { background: var(--navy); }
+
+/* Sign in */
+.gate { max-width: 380px; margin: 12vh auto 0; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 28px 22px; }
+.gate img { width: 64px; height: 64px; border-radius: 16px; }
+.gate h1 { margin: 10px 0 4px; }
+.gate form { display: grid; gap: 12px; margin-top: 18px; text-align: left; }
+.gate label.check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--muted); }
+.gate input[type=checkbox] { margin-top: 3px; accent-color: var(--yellow); }
+.err { color: #FFB3B3; font-size: 14px; min-height: 1em; }
+.howto { text-align: left; background: rgba(255,217,59,.08); border: 1px solid rgba(255,217,59,.35); border-radius: 14px; padding: 12px 14px; font-size: 14px; }
+.howto ol { margin: 6px 0 0; padding-left: 20px; }
+code { background: rgba(255,255,255,.1); padding: 1px 5px; border-radius: 6px; font-size: 13px; }
+
+/* Dashboard */
+.top { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.notice { background: rgba(255,217,59,.08); border: 1px solid rgba(255,217,59,.4); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px; }
+.notice pre { white-space: pre-wrap; background: rgba(0,0,0,.25); padding: 10px; border-radius: 10px; font-size: 12px; overflow-x: auto; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.tile { background: var(--panel); border: 1px solid var(--line-soft); border-radius: 16px; padding: 12px 14px; }
+.tile .k { color: var(--muted); font-size: 12.5px; }
+.tile .v { font-family: var(--display); font-weight: 700; font-size: 26px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tile .n { color: var(--muted); font-size: 12px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line-soft); border-radius: 18px; padding: 16px; min-width: 0; }
+.card.wide { grid-column: 1 / -1; }
+.card header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.empty { color: var(--muted); font-size: 14px; padding: 8px 0; }
+
+/* Column chart */
+.cols { display: flex; justify-content: center; align-items: flex-end; gap: 3px; height: 170px; border-bottom: 1px solid var(--line); position: relative; }
+.col { flex: 1 1 0; min-width: 0; max-width: 96px; display: flex; flex-direction: column-reverse; gap: 2px; height: 100%; justify-content: flex-start; position: relative; }
+.col .seg { border-radius: 0; min-height: 0; }
+.col .seg:last-child { border-radius: 4px 4px 0 0; }
+.col:hover .seg, .col:focus .seg { filter: brightness(1.15); }
+.col .num { position: absolute; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--ink); white-space: nowrap; }
+.xlab { display: flex; justify-content: center; gap: 3px; margin-top: 4px; }
+.xlab span { flex: 1 1 0; min-width: 0; max-width: 96px; text-align: center; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: visible; }
+
+/* Horizontal bars */
+.hbars { display: grid; gap: 7px; }
+.hb { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; }
+.hb .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb .track { height: 10px; border-radius: 0 4px 4px 0; background: transparent; }
+.hb .fill { height: 100%; border-radius: 0 4px 4px 0; background: var(--yellow); min-width: 2px; }
+.hb .val { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 12.5px; white-space: nowrap; }
+th button { background: none; border: 0; padding: 0; color: inherit; font: inherit; }
+th button[aria-sort]::after { content: " ↓"; }
+th button[aria-sort=ascending]::after { content: " ↑"; }
+td.nw { white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.badge { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid var(--line); }
+.badge.Premium { background: var(--yellow); color: var(--navy-2); border-color: transparent; }
+.badge.Trial { border-color: var(--yellow); color: var(--yellow); }
+.badge.Gift { background: var(--pink); color: var(--navy-2); border-color: transparent; }
+.badge.Free { color: var(--muted); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 13px; }
+.chip[aria-pressed=true] { background: var(--cream); color: var(--navy-2); border-color: transparent; }
+.qlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 420px; overflow-y: auto; }
+.qlist li { border-bottom: 1px solid var(--line-soft); padding-bottom: 8px; font-size: 14px; }
+.qlist .meta { color: var(--muted); font-size: 12px; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.tip { position: fixed; z-index: 10; pointer-events: none; background: var(--cream); color: var(--navy-2); font-size: 13px; padding: 6px 10px; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.35); max-width: 260px; }
+.small { font-size: 12.5px; color: var(--muted); }
+@media (max-width: 760px) {
+  .grid, .split { grid-template-columns: 1fr; }
+  h1 { font-size: 22px; }
+  .tile .v { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section class="gate" id="gate">
+    <img src="/icons/apple-touch-icon.png" alt="">
+    <h1>Fairies Tell Stats</h1>
+    <p class="sub">Private page for the owner.</p>
+    <div class="howto" id="noPass" hidden>
+      <strong>The password has not been set up yet.</strong>
+      <ol>
+        <li>Open your project <strong>tarot-app</strong> on vercel.com, then <strong>Settings</strong> → <strong>Environment Variables</strong>.</li>
+        <li>Key: <code>ADMIN_PASSWORD</code>. Value: the password you want. Tick <strong>Sensitive</strong>, choose <strong>Production</strong>, and press <strong>Save</strong>.</li>
+        <li>Go to <strong>Deployments</strong>, open the menu (⋯) on the top one and press <strong>Redeploy</strong>.</li>
+      </ol>
+    </div>
+    <form id="gateForm">
+      <input type="password" id="pw" autocomplete="current-password" placeholder="Password" aria-label="Password" required>
+      <label class="check"><input type="checkbox" id="remember" checked> Keep me signed in on this device</label>
+      <label class="check"><input type="checkbox" id="owner" checked> Don’t count my own use of the app on this device in the stats</label>
+      <button class="btn" type="submit" id="gateBtn">Open stats</button>
+      <p class="err" id="gateErr" role="alert"></p>
+    </form>
+  </section>
+
+  <main id="dash" hidden>
+    <div class="top">
+      <div><h1>Fairies Tell Stats</h1><div class="sub" id="stamp"></div></div>
+      <div class="tools">
+        <select id="range" aria-label="Period for usage stats">
+          <option value="7">Last 7 days</option>
+          <option value="30" selected>Last 30 days</option>
+          <option value="90">Last 90 days</option>
+          <option value="365">Last 12 months</option>
+          <option value="0">All time</option>
+        </select>
+        <button class="btn ghost" type="button" id="refresh">Refresh</button>
+        <button class="btn ghost" type="button" id="csv">Download accounts (CSV)</button>
+        <button class="btn ghost" type="button" id="signout">Sign out</button>
+      </div>
+    </div>
+    <div id="notices"></div>
+
+    <h2 style="margin:4px 0 8px">Accounts <span class="small">(all time)</span></h2>
+    <div class="tiles" id="tilesAcc"></div>
+    <h2 style="margin:4px 0 8px">How the app is used <span class="small" id="rangeName"></span></h2>
+    <div class="tiles" id="tilesUse"></div>
+
+    <div class="grid">
+      <section class="card wide">
+        <header><h2>Accounts created by month</h2><div class="legend"><span><i style="background:var(--s-free)"></i>Free</span><span><i style="background:var(--s-prem)"></i>Premium, trial or gift</span></div></header>
+        <div id="chMonths"></div>
+      </section>
+      <section class="card">
+        <header><h2>Visitors per day</h2><span class="small">different phones and computers</span></header>
+        <div id="chDays"></div>
+      </section>
+      <section class="card">
+        <header><h2>Time in the app per day</h2><span class="small">minutes, all visitors together</span></header>
+        <div id="chTime"></div>
+      </section>
+      <section class="card wide">
+        <header><h2>Most-used spreads</h2><span class="small">Started = first card chosen · Finished = all cards revealed</span></header>
+        <div class="scroll" id="tbSpreads"></div>
+      </section>
+      <section class="card">
+        <header><h2>Question topics</h2><span class="small">Fairy questions and In Person questions</span></header>
+        <div id="hbTopics"></div>
+      </section>
+      <section class="card">
+        <header><h2>Most-asked questions</h2></header>
+        <div id="hbQuestions"></div>
+      </section>
+      <section class="card wide">
+        <header><h2>Latest questions people asked</h2><span class="small">newest first</span></header>
+        <ul class="qlist" id="qRecent"></ul>
+      </section>
+      <section class="card">
+        <header><h2>When people use the app</h2><span class="small" id="tzName"></span></header>
+        <div id="chHours"></div>
+      </section>
+      <section class="card">
+        <header><h2>Premium interest</h2></header>
+        <div id="funnel"></div>
+      </section>
+      <section class="card">
+        <header><h2>Phones and computers</h2></header>
+        <div id="devices"></div>
+      </section>
+      <section class="card">
+        <header><h2>Pages people open</h2></header>
+        <div id="hbViews"></div>
+      </section>
+      <section class="card">
+        <header><h2>Cards people look up</h2><span class="small">from Home search and tiles</span></header>
+        <div id="hbCards"></div>
+      </section>
+      <section class="card">
+        <header><h2>What people search for</h2></header>
+        <div id="hbSearch"></div>
+      </section>
+      <section class="card wide">
+        <header>
+          <h2>Every account <span class="small" id="accCount"></span></h2>
+          <div class="tools">
+            <input type="search" id="accSearch" placeholder="Search name or email" aria-label="Search accounts">
+            <div class="chips" id="accFilter">
+              <button class="chip" type="button" data-f="" aria-pressed="true">All</button>
+              <button class="chip" type="button" data-f="Free" aria-pressed="false">Free</button>
+              <button class="chip" type="button" data-f="Premium" aria-pressed="false">Premium</button>
+              <button class="chip" type="button" data-f="Trial" aria-pressed="false">Trial</button>
+              <button class="chip" type="button" data-f="Gift" aria-pressed="false">Gift</button>
+            </div>
+          </div>
+        </header>
+        <p class="small" style="margin:-4px 0 8px">Visits, time, readings, questions and last active count the selected period. Usage before an account signs in on a device is added to that account.</p>
+        <div class="scroll" id="tbAccounts"></div>
+      </section>
+    </div>
+  </main>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const st = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+};
+const S = { pw: "", data: null, sort: "created", dir: -1, filter: "", q: "" };
+const TZ = (Intl.DateTimeFormat().resolvedOptions().timeZone) || "Asia/Bangkok";
+const nf = n => (n || 0).toLocaleString("en-US");
+function dur(s) {
+  s = Math.round(s || 0);
+  if (s < 60) return s + "s";
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return h ? h + "h " + String(m).padStart(2, "0") + "m" : m + "m " + String(s % 60).padStart(2, "0") + "s";
+}
+const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: TZ });
+const dtFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ });
+const d8 = t => t ? dateFmt.format(new Date(t)) : "—";
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const monthName = k => MONTHS[+k.slice(5, 7) - 1] + " " + k.slice(2, 4);
+
+/* ---------- sign in ---------- */
+async function load(pw) {
+  const r = await fetch("/api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw, days: +$("#range").value, tz: TZ }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || "Could not load the stats (" + r.status + ")."); e.code = r.status; throw e; }
+  return j;
+}
+async function signIn(pw, quiet) {
+  $("#gateBtn").disabled = true; $("#gateErr").textContent = quiet ? "" : "Checking…";
+  try {
+    S.data = await load(pw); S.pw = pw;
+    if ($("#remember").checked) st.set("ft.adminpw", pw);
+    if ($("#owner").checked) st.set("ft.owner", true); else st.set("ft.owner", null);
+    $("#gate").hidden = true; $("#dash").hidden = false; render();
+  } catch (e) {
+    st.set("ft.adminpw", null);
+    $("#noPass").hidden = e.message !== "no_password";
+    $("#gateErr").textContent = e.message === "no_password" ? "" : e.message;
+    $("#gate").hidden = false; $("#dash").hidden = true;
+  }
+  $("#gateBtn").disabled = false;
+}
+async function refresh() {
+  $("#refresh").disabled = true; $("#refresh").textContent = "Loading…";
+  try { S.data = await load(S.pw); render(); }
+  catch (e) { if (e.code === 401) { signOut(); } else alertNotice(e.message); }
+  $("#refresh").disabled = false; $("#refresh").textContent = "Refresh";
+}
+function signOut() { st.set("ft.adminpw", null); S.pw = ""; S.data = null; $("#pw").value = ""; $("#dash").hidden = true; $("#gate").hidden = false; $("#gateErr").textContent = ""; }
+function alertNotice(msg) { $("#notices").insertAdjacentHTML("afterbegin", `<div class="notice">${esc(msg)}</div>`); }
+
+/* ---------- charts ---------- */
+// Columns. series: [{key, color, label}], rows: [{label, tip, values:{key:n}}]
+function columns(rows, series, opts = {}) {
+  if (!rows.length) return `<p class="empty">${opts.empty || "Nothing yet."}</p>`;
+  const max = Math.max(1, ...rows.map(r => series.reduce((a, s) => a + (r.values[s.key] || 0), 0)));
+  const every = Math.ceil(rows.length / (opts.maxLabels || 12));
+  const cols = rows.map(r => {
+    const total = series.reduce((a, s) => a + (r.values[s.key] || 0), 0);
+    const segs = series.filter(s => r.values[s.key]).map(s => `<div class="seg" style="height:calc(${(r.values[s.key] / max * 100).toFixed(2)}% - 2px);background:${s.color}"></div>`).join("");
+    const showNum = opts.numbers && total;
+    return `<div class="col" tabindex="0" data-tip="${esc(r.tip)}">${segs}${showNum ? `<span class="num" style="bottom:calc(${(total / max * 100).toFixed(2)}% + 2px)">${esc(opts.fmt ? opts.fmt(total) : nf(total))}</span>` : ""}</div>`;
+  }).join("");
+  const labs = rows.map((r, i) => `<span>${i % every === 0 ? esc(r.label) : ""}</span>`).join("");
+  return `<div class="cols" style="${opts.numbers ? "padding-top:16px" : ""}">${cols}</div><div class="xlab">${labs}</div>`;
+}
+function hbars(list, opts = {}) {
+  if (!list.length) return `<p class="empty">${opts.empty || "Nothing yet."}</p>`;
+  const max = Math.max(1, ...list.map(x => x.count));
+  return `<div class="hbars">${list.slice(0, opts.n || 12).map(x => `<div class="hb" data-tip="${esc((x.name || x.text) + ": " + nf(x.count))}"><span class="lab">${esc(x.name || x.text)}</span><span class="track"><span class="fill" style="display:block;width:${(x.count / max * 100).toFixed(1)}%;background:${opts.color || "var(--yellow)"}"></span></span><span class="val">${nf(x.count)}</span></div>`).join("")}</div>`;
+}
+function lastDays(perDay, days) {
+  // Fill missing days so quiet days show as gaps.
+  const byDay = {}; perDay.forEach(d => byDay[d.day] = d);
+  const n = days || Math.max(perDay.length ? Math.round((Date.parse(perDay[perDay.length - 1].day) - Date.parse(perDay[0].day)) / 86400000) + 1 : 0, 1);
+  const out = [], fmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+  const end = perDay.length && !days ? Date.parse(perDay[perDay.length - 1].day + "T12:00:00Z") : Date.now();
+  for (let i = n - 1; i >= 0; i--) { const k = fmt.format(new Date(end - i * 86400000)); out.push(byDay[k] || { day: k, devices: 0, visits: 0, time: 0, readings: 0 }); }
+  return out;
+}
+const dayLabel = k => +k.slice(8, 10) + " " + MONTHS[+k.slice(5, 7) - 1];
+
+/* ---------- render ---------- */
+function tile(k, v, n) { return `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${v}</div>${n ? `<div class="n">${n}</div>` : ""}</div>`; }
+function render() {
+  const D = S.data, T = D.totals, U = D.usage;
+  const rn = $("#range").selectedOptions[0].textContent;
+  $("#rangeName").textContent = "(" + rn.toLowerCase() + ")";
+  $("#stamp").textContent = "Updated " + dtFmt.format(new Date(D.generated)) + " · times in " + D.tz.replace(/_/g, " ");
+  $("#tzName").textContent = "hour of the day, " + D.tz.split("/").pop().replace(/_/g, " ") + " time";
+
+  let notes = "";
+  if (!D.setup.events) notes += D.setup.events_error
+    ? `<div class="notice">Usage stats could not be loaded just now. Accounts are still shown. Try Refresh in a minute.</div>`
+    : `<div class="notice"><strong>Usage tracking needs one table in Supabase.</strong> Accounts below already work. To turn on the usage stats: open Supabase → <strong>SQL Editor</strong>, paste this, and press <strong>Run</strong>.<pre>${esc(D.setup.sql)}</pre></div>`;
+  if (!D.setup.stripe) notes += `<div class="notice">Plan details from Stripe could not be read (${esc(D.setup.stripe_why || "unknown")}). Premium status still comes from each account.</div>`;
+  $("#notices").innerHTML = notes;
+
+  $("#tilesAcc").innerHTML = [
+    tile("Accounts", nf(T.accounts), `${nf(T.new_this_month)} new this month`),
+    tile("Free accounts", nf(T.free), T.accounts ? Math.round(T.free / T.accounts * 100) + "% of accounts" : ""),
+    tile("Paying Premium", nf(T.premium), `${nf(T.monthly)} monthly · ${nf(T.yearly)} yearly`),
+    tile("In free trial", nf(T.trial), "7-day trial"),
+    tile("Gift Premium", nf(T.gift), "gift codes"),
+    tile("Monthly revenue", "$" + (T.mrr || 0).toFixed(2), "yearly plans counted ÷ 12"),
+    tile("Active accounts", nf(T.active_30d), "used the app in the last 30 days")
+  ].join("");
+  const done = U.spreads.reduce((a, s) => a + s.done, 0), qs = U.topics.reduce((a, t) => a + t.count, 0);
+  $("#tilesUse").innerHTML = [
+    tile("Visitors", nf(U.devices), `${nf(U.signed_in_devices)} signed in`),
+    tile("Visits", nf(U.visits), U.devices ? (U.visits / U.devices).toFixed(1) + " per visitor" : ""),
+    tile("Time in app", dur(U.time_total), "all visitors together"),
+    tile("Average visit", dur(U.time_avg_visit), "middle visit: " + dur(U.time_median_visit)),
+    tile("Time per visitor", dur(U.time_avg_device), "average"),
+    tile("Readings finished", nf(done), `${nf(U.spreads.reduce((a, s) => a + s.started, 0))} started`),
+    tile("Questions asked", nf(qs), ""),
+    tile("AI reader messages", nf(U.ai.messages), `${nf(U.ai.people)} people`)
+  ].join("");
+
+  // Signups by month: every month from the first account to now
+  const months = [], have = {}; D.signups.forEach(m => have[m.month] = m);
+  if (D.signups.length) {
+    let [y, mo] = D.signups[0].month.split("-").map(Number);
+    const [ey, em] = D.this_month.split("-").map(Number);
+    while (y < ey || (y === ey && mo <= em)) { const k = y + "-" + String(mo).padStart(2, "0"); months.push(have[k] || { month: k, total: 0, free: 0, premium: 0 }); if (++mo > 12) { mo = 1; y++; } }
+  }
+  $("#chMonths").innerHTML = columns(months.map(m => ({ label: monthName(m.month), tip: `${monthName(m.month)}: ${m.total} new (${m.free} free, ${m.premium} premium)`, values: { free: m.free, premium: m.premium } })),
+    [{ key: "free", color: "var(--s-free)" }, { key: "premium", color: "var(--s-prem)" }], { numbers: true, empty: "No accounts yet." })
+    + `<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Month</th><th class="num">New accounts</th><th class="num">Free</th><th class="num">Premium now</th></tr></thead><tbody>${months.slice().reverse().map(m => `<tr><td>${monthName(m.month)}</td><td class="num">${m.total}</td><td class="num">${m.free}</td><td class="num">${m.premium}</td></tr>`).join("")}</tbody></table></div>`;
+
+  const days = lastDays(U.per_day, D.days && D.days <= 90 ? D.days : 0);
+  $("#chDays").innerHTML = columns(days.map(d => ({ label: dayLabel(d.day), tip: `${dayLabel(d.day)}: ${d.devices} visitors, ${d.visits} visits, ${d.readings} readings`, values: { v: d.devices } })), [{ key: "v", color: "var(--sky)" }], { maxLabels: 7, empty: "No visits yet in this period." });
+  $("#chTime").innerHTML = columns(days.map(d => ({ label: dayLabel(d.day), tip: `${dayLabel(d.day)}: ${dur(d.time)} in the app`, values: { v: Math.round(d.time / 60) } })), [{ key: "v", color: "var(--yellow)" }], { maxLabels: 7, empty: "No time recorded yet in this period." });
+
+  $("#tbSpreads").innerHTML = U.spreads.length ? `<table><thead><tr><th>Spread</th><th>Where</th><th class="num">Started</th><th class="num">Finished</th><th class="num">Finish rate</th></tr></thead><tbody>${U.spreads.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.mode)}</td><td class="num">${nf(s.started)}</td><td class="num">${nf(s.done)}</td><td class="num">${s.started ? Math.min(100, Math.round(s.done / s.started * 100)) + "%" : "—"}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">No readings yet in this period.</p>`;
+  $("#hbTopics").innerHTML = hbars(U.topics, { empty: "No questions yet in this period." });
+  $("#hbQuestions").innerHTML = hbars(U.top_questions, { n: 10, color: "var(--pink)", empty: "No questions yet in this period." });
+  $("#qRecent").innerHTML = U.recent_questions.length ? U.recent_questions.map(q => `<li>${esc(q.text || "(no text)")}<div class="meta">${dtFmt.format(new Date(q.ts))} · ${esc(q.topic)} · ${esc(q.mode)}${q.preset ? " · from the list" : " · typed"}${q.who ? " · " + esc(q.who) : ""}</div></li>`).join("") : `<li class="empty">No questions yet in this period.</li>`;
+  $("#chHours").innerHTML = U.hours.some(Boolean) ? columns(U.hours.map((n, h) => ({ label: h % 3 === 0 ? (h % 12 || 12) + (h < 12 ? "am" : "pm") : "", tip: `${(h % 12 || 12)}${h < 12 ? "am" : "pm"}: ${n} visits`, values: { v: n } })), [{ key: "v", color: "var(--sky)" }], { maxLabels: 24 }) : `<p class="empty">No visits yet in this period.</p>`;
+
+  const F = U.funnel;
+  $("#funnel").innerHTML = `<table><tbody>
+    <tr><td>Locked spread tapped (Premium only or free one used today)</td><td class="num">${nf(F.locked)}</td></tr>
+    <tr><td>Premium window opened</td><td class="num">${nf(F.premium_view)}</td></tr>
+    <tr><td>Checkout started, Monthly</td><td class="num">${nf(F.checkout_monthly)}</td></tr>
+    <tr><td>Checkout started, Yearly</td><td class="num">${nf(F.checkout_yearly)}</td></tr>
+    <tr><td>Paying Premium now</td><td class="num">${nf(T.premium)}</td></tr>
+    <tr><td>In free trial now</td><td class="num">${nf(T.trial)}</td></tr></tbody></table>
+    ${F.locked_by_spread.length ? `<p class="small" style="margin:12px 0 6px">Locked spreads people wanted most</p>${hbars(F.locked_by_spread, { n: 6, color: "var(--pink)" })}` : ""}`;
+  const pw = U.pwa + U.browser;
+  $("#devices").innerHTML = hbars(U.platforms, { color: "var(--sky)", empty: "No visits yet in this period." }) + (pw ? `<p class="small" style="margin:12px 0 0">Home Screen app: <strong>${nf(U.pwa)}</strong> (${Math.round(U.pwa / pw * 100)}%) · Web browser: <strong>${nf(U.browser)}</strong> (${Math.round(U.browser / pw * 100)}%)</p>` : "")
+    + `<p class="small" style="margin:6px 0 0">Readings printed or saved as PDF: <strong>${nf(U.shares)}</strong> · Sign-ins: <strong>${nf(U.signins)}</strong></p>`;
+  $("#hbViews").innerHTML = hbars(U.views, { color: "var(--sky)" });
+  $("#hbCards").innerHTML = hbars(U.cards, { n: 10 });
+  $("#hbSearch").innerHTML = hbars(U.searches, { n: 10, color: "var(--pink)", empty: "No searches yet in this period." });
+  renderAccounts();
+}
+
+const ACOLS = [
+  ["name", "Name"], ["email", "Email"], ["created", "Joined"], ["status", "Status"], ["plan", "Plan"],
+  ["visits", "Visits", 1], ["time", "Time in app", 1], ["readings", "Readings", 1], ["questions", "Questions", 1], ["ai", "AI msgs", 1], ["last_active", "Last active"], ["last_sign_in", "Last sign-in"]
+];
+function accRows() {
+  const q = S.q.trim().toLowerCase();
+  return S.data.accounts.filter(a => (!S.filter || a.status === S.filter) && (!q || (a.name + " " + a.email).toLowerCase().includes(q)))
+    .sort((a, b) => { const x = a[S.sort] ?? "", y = b[S.sort] ?? ""; return (x < y ? -1 : x > y ? 1 : 0) * S.dir; });
+}
+function renderAccounts() {
+  const rows = accRows();
+  $("#accCount").textContent = `(${rows.length} of ${S.data.accounts.length})`;
+  const head = ACOLS.map(([k, l, n]) => `<th class="${n ? "num" : ""}"><button type="button" data-sort="${k}" ${S.sort === k ? `aria-sort="${S.dir > 0 ? "ascending" : "descending"}"` : ""}>${l}</button></th>`).join("");
+  $("#tbAccounts").innerHTML = rows.length ? `<table><thead><tr>${head}</tr></thead><tbody>${rows.map(a => `<tr>
+    <td>${esc(a.name) || `<span class="small">—</span>`}</td><td>${esc(a.email)}${a.confirmed ? "" : ` <span class="small">(not confirmed)</span>`}</td>
+    <td class="nw">${d8(a.created)}</td><td><span class="badge ${a.status}">${a.status}</span></td><td class="small" style="min-width:150px">${esc(a.plan) || "—"}</td>
+    <td class="num">${nf(a.visits)}</td><td class="num nw">${a.time ? dur(a.time) : "—"}</td><td class="num">${nf(a.readings)}</td><td class="num">${nf(a.questions)}</td><td class="num">${nf(a.ai)}</td>
+    <td class="nw">${d8(a.last_active)}</td><td class="nw">${d8(a.last_sign_in)}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">No accounts match.</p>`;
+}
+function downloadCsv() {
+  const cols = ["name", "email", "created", "status", "plan", "visits", "time", "readings", "questions", "ai", "last_active", "last_sign_in"];
+  const iso = t => t ? new Date(t).toISOString().slice(0, 10) : "";
+  const cell = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+  const lines = [["Name", "Email", "Joined", "Status", "Plan", "Visits", "Time in app (minutes)", "Readings", "Questions", "AI messages", "Last active", "Last sign-in"].join(",")]
+    .concat(accRows().map(a => cols.map(c => cell(/created|last_/.test(c) ? iso(a[c]) : c === "time" ? Math.round(a.time / 60) : a[c] ?? "")).join(",")));
+  const url = URL.createObjectURL(new Blob(["﻿" + lines.join("\n")], { type: "text/csv" }));
+  const link = document.createElement("a"); link.href = url; link.download = "fairies-tell-accounts-" + new Date().toISOString().slice(0, 10) + ".csv";
+  document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/* ---------- tooltips (hover, focus or tap) ---------- */
+function showTip(el, x, y) {
+  const t = $("#tip"); t.textContent = el.dataset.tip; t.hidden = false;
+  const w = t.offsetWidth, h = t.offsetHeight;
+  t.style.left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2)) + "px";
+  t.style.top = Math.max(8, y - h - 12) + "px";
+}
+document.addEventListener("pointerover", e => { const el = e.target.closest("[data-tip]"); if (el) { const r = el.getBoundingClientRect(); showTip(el, r.left + r.width / 2, r.top); } else $("#tip").hidden = true; });
+document.addEventListener("focusin", e => { const el = e.target.closest("[data-tip]"); if (el) { const r = el.getBoundingClientRect(); showTip(el, r.left + r.width / 2, r.top); } });
+document.addEventListener("focusout", () => { $("#tip").hidden = true; });
+addEventListener("scroll", () => { $("#tip").hidden = true; }, { passive: true });
+
+/* ---------- wiring ---------- */
+$("#gateForm").addEventListener("submit", e => { e.preventDefault(); const pw = $("#pw").value; if (pw) signIn(pw); });
+$("#refresh").onclick = refresh;
+$("#range").onchange = () => { st.set("ft.adminrange", $("#range").value); refresh(); };
+$("#signout").onclick = signOut;
+$("#csv").onclick = downloadCsv;
+$("#accSearch").addEventListener("input", e => { S.q = e.target.value; renderAccounts(); });
+$("#accFilter").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; S.filter = b.dataset.f; document.querySelectorAll("#accFilter .chip").forEach(c => c.setAttribute("aria-pressed", c === b ? "true" : "false")); renderAccounts(); });
+$("#tbAccounts").addEventListener("click", e => { const b = e.target.closest("[data-sort]"); if (!b) return; const k = b.dataset.sort; if (S.sort === k) S.dir = -S.dir; else { S.sort = k; S.dir = ["name", "email", "status", "plan"].includes(k) ? 1 : -1; } renderAccounts(); });
+const savedRange = st.get("ft.adminrange", null); if (savedRange != null && $(`#range option[value="${savedRange}"]`)) $("#range").value = savedRange;
+const saved = st.get("ft.adminpw", null);
+if (saved) { $("#gate").hidden = true; signIn(saved, true); }
+</script>
+</body>
+</html>

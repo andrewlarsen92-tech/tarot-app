@@ -1649,8 +1649,11 @@ function renderAccount() {
     <p>Go back to the <strong>Fairies Tell app</strong> on your Home Screen. It signs you in by itself in a few seconds.</p>
     <p class="hint">You can close this page.</p></div>`;
   else if (ACC.sent) h = `<div class="accsent"><div class="plico" aria-hidden="true">💌</div>
-    <h3>${ACC.sentKind === "forgot" ? "Check your email" : "Confirm your email"}</h3>
-    ${ACC.sentKind === "forgot"
+    <h3>${ACC.sentKind === "create" ? "Confirm your email" : "Check your email"}</h3>
+    ${ACC.sentKind === "exists" || ACC.sentKind === "nopw"
+      ? `<p>${ACC.sentKind === "exists" ? "You already have an account with" : "Your account doesn’t have a password yet. We emailed a link to"} <strong>${esc(ACC.sent)}</strong>${ACC.sentKind === "exists" ? ", so there is no need to make another one. We emailed you a link." : "."}</p>
+    <p>Tap the link in the email. It signs you in to <strong>your existing account</strong> (Premium and readings included), then you choose your username and password.</p>`
+      : ACC.sentKind === "forgot"
       ? `<p>If there is a Fairies Tell account for <strong>${esc(ACC.sent)}</strong>, we have emailed it a sign-in link.</p>
     <p>Tap the link in the email. It signs you in and asks you to choose a new password.</p>`
       : `<p>We sent a link to <strong>${esc(ACC.sent)}</strong>.</p>
@@ -1739,8 +1742,9 @@ async function accCreate(name, email, username) {
     if (isHomeScreenApp()) { pid = newPairId(); options.emailRedirectTo += "?pair=" + pid; }
     const { data, error } = await ACC.sb.auth.signUp({ email, password, options });
     ACC.busy = false;
-    if (error) ACC.msg = /registered|exists/i.test(error.message) ? "There is already an account with this email. Tap Sign in, or “Forgot your password?”." : /rate|seconds/i.test(error.message) ? "Please wait a minute before trying again." : /password/i.test(error.message) ? "Please choose a stronger password." : "That did not work: " + error.message;
-    else if (data && data.user && Array.isArray(data.user.identities) && !data.user.identities.length) ACC.msg = "There is already an account with this email. Tap Sign in, or “Forgot your password?”.";
+    const exists = error ? /registered|exists/i.test(error.message) : !!(data && data.user && Array.isArray(data.user.identities) && !data.user.identities.length);
+    if (exists) { ACC.busy = false; ACC.mode = "signin"; ACC.msg = ""; return accForgot(email, "exists"); }
+    if (error) ACC.msg = /rate|seconds/i.test(error.message) ? "Please wait a minute before trying again." : /password/i.test(error.message) ? "Please choose a stronger password." : "That did not work: " + error.message;
     else if (data && data.session) { ACC.sent = ""; }
     else { ACC.sent = email; ACC.sentKind = "create"; if (pid) { store.set("ft.pair", { id: pid, ts: Date.now() }); pairPoll(); } }
   } catch (e) { ACC.busy = false; ACC.msg = "That did not work. Please check your connection and try again."; }
@@ -1751,25 +1755,28 @@ async function accLogin(who, password) {
   if (!ACC.sb || ACC.busy) return;
   ACC.busy = true; ACC.msg = ""; ACC.lastWho = who; renderAccount();
   try {
-    const j = await authApi({ action: "login", who, password });
+    let redirect = location.origin + "/?reset=1", pid = "";
+    if (isHomeScreenApp()) { pid = newPairId(); redirect += "&pair=" + pid; }
+    const j = await authApi({ action: "login", who, password, redirect });
     if (j.access_token) {
       const { error } = await ACC.sb.auth.setSession({ access_token: j.access_token, refresh_token: j.refresh_token });
       if (error) ACC.msg = "That did not work: " + error.message;
       else { ACC.lastWho = ""; store.set("ft.pair", null); }
-    } else ACC.msg = j.error || "That did not work. Please try again.";
+    } else if (j.nopw) { ACC.sent = who; ACC.sentKind = "nopw"; store.set("ft.reset", Date.now()); if (pid) { store.set("ft.pair", { id: pid, ts: Date.now() }); pairPoll(); } }
+    else ACC.msg = j.error || "That did not work. Please try again.";
   } catch (e) { ACC.msg = "That did not work. Please check your connection and try again."; }
   ACC.busy = false; accRefresh();
   if (ACC.user) location.hash = "#account";
 }
 /* Forgot password (or an older account with no password yet): email a link that signs in and asks for a new password. */
-async function accForgot(who) {
+async function accForgot(who, why) {
   if (!ACC.sb || ACC.busy) return;
   ACC.busy = true; ACC.msg = ""; ACC.lastWho = who; renderAccount();
   let redirect = location.origin + "/?reset=1", pid = "";
   if (isHomeScreenApp()) { pid = newPairId(); redirect += "&pair=" + pid; }
   try {
     const j = await authApi({ action: "forgot", who, redirect });
-    if (j.ok) { ACC.sent = who; ACC.sentKind = "forgot"; store.set("ft.reset", Date.now()); if (pid) { store.set("ft.pair", { id: pid, ts: Date.now() }); pairPoll(); } }
+    if (j.ok) { ACC.sent = who; ACC.sentKind = why || "forgot"; store.set("ft.reset", Date.now()); if (pid) { store.set("ft.pair", { id: pid, ts: Date.now() }); pairPoll(); } }
     else ACC.msg = j.error || "That did not work. Please try again.";
   } catch (e) { ACC.msg = "That did not work. Please check your connection and try again."; }
   ACC.busy = false; renderAccount();
@@ -1787,7 +1794,8 @@ async function accSave(body, name) {
       if (name) await ACC.sb.auth.updateUser({ data: { name } });
       const r = await ACC.sb.auth.refreshSession();
       if (r.data && r.data.user) ACC.user = r.data.user;
-    } else ACC.msg = j.error || "That did not work. Please try again.";
+    }
+    else ACC.msg = j.error || "That did not work. Please try again.";
   } catch (e) { ACC.msg = "That did not work. Please check your connection and try again."; }
   ACC.busy = false; accRefresh();
   return ok;

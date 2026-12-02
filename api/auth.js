@@ -22,6 +22,13 @@ async function findByUsername(name) {
   const users = await allUsers();
   return users.find(u => userName(u) === name) || null;
 }
+// who = username or email
+async function findAccount(who) {
+  if (!isEmail(who)) return findByUsername(cleanName(who));
+  const e = who.toLowerCase(), users = await allUsers();
+  return users.find(u => String(u.email || "").toLowerCase() === e) || null;
+}
+const hasPw = u => !!(((u.app_metadata || {}).has_pw) || ((u.user_metadata || {}).has_pw));
 
 // Supabase Auth calls made for the visitor, passing on their address so
 // Supabase's own limits on repeated tries apply per person.
@@ -32,14 +39,33 @@ function authFetch(req, path, body) {
   return fetch(supaUrl() + "/auth/v1/" + path, { method: "POST", headers, body: JSON.stringify(body) });
 }
 
+// Where the emailed link brings people back to: only this site.
+function safeRedirect(req, r) {
+  const home = origin(req);
+  return typeof r === "string" && r.startsWith(home + "/") ? r : home + "/?reset=1";
+}
+
+// Email a one-time sign-in link; returns the Supabase status.
+async function sendLink(req, email, redirect) {
+  const r = await authFetch(req, "otp?redirect_to=" + encodeURIComponent(redirect), { email, create_user: false });
+  if (!r.ok && r.status !== 429) console.error("otp", r.status, (await r.text()).slice(0, 300));
+  return r.status;
+}
+
 async function login(req, res, body) {
   const who = String(body.who || "").trim(), password = body.password;
   if (!who || typeof password !== "string" || !password) return send(res, 400, { error: "Please enter your username and password." });
-  let email = "";
-  if (isEmail(who)) email = who.toLowerCase();
-  else { const u = await findByUsername(cleanName(who)); email = u ? u.email : ""; }
+  const u = await findAccount(who);
+  const email = u ? u.email : "";
   const wrong = () => send(res, 401, { error: "That username and password don’t match. Please try again, or tap “Forgot your password?”." });
   if (!email) return wrong();
+  // An account made with email links before passwords existed has no password yet:
+  // email it a link that signs in and asks for a username and password.
+  if (!hasPw(u)) {
+    const sent = await sendLink(req, email, safeRedirect(req, body.redirect));
+    if (sent === 429) return send(res, 429, { error: "Your account doesn’t have a password yet. We already emailed you a link to make one, so please check your email (and spam folder)." });
+    return send(res, 403, { nopw: true, error: "Your account doesn’t have a password yet. We just emailed you a link: tap it, then choose your username and password." });
+  }
   const r = await authFetch(req, "token?grant_type=password", { email, password });
   const j = await r.json().catch(() => ({}));
   if (r.ok && j.access_token) return send(res, 200, { access_token: j.access_token, refresh_token: j.refresh_token });
@@ -52,15 +78,9 @@ async function login(req, res, body) {
 async function forgot(req, res, body) {
   const who = String(body.who || "").trim();
   if (!who) return send(res, 400, { error: "Please enter your username or email." });
-  const home = origin(req);
-  const redirect = typeof body.redirect === "string" && body.redirect.startsWith(home + "/") ? body.redirect : home + "/?reset=1";
-  let email = "";
-  if (isEmail(who)) email = who.toLowerCase();
-  else { const u = await findByUsername(cleanName(who)); email = u ? u.email : ""; }
-  if (email) {
-    const r = await authFetch(req, "otp?redirect_to=" + encodeURIComponent(redirect), { email, create_user: false });
-    if (r.status === 429) return send(res, 429, { error: "Please wait a minute before asking for another email." });
-  }
+  const redirect = safeRedirect(req, body.redirect);
+  const u = await findAccount(who);
+  if (u && u.email && (await sendLink(req, u.email, redirect)) === 429) return send(res, 429, { error: "Please wait a minute before asking for another email." });
   // The same answer whether or not the account exists, so nobody can use this to find out who has one.
   send(res, 200, { ok: true });
 }
@@ -92,7 +112,7 @@ async function setup(req, res, body) {
     });
     if (!r.ok) {
       const t = (await r.text()).slice(0, 300);
-      if (/weak|pwned|password/i.test(t)) return send(res, 400, { error: "Please choose a stronger password." });
+      if (/weak|pwned|password/i.test(t)) { let m = ""; try { m = JSON.parse(t).msg || JSON.parse(t).message || ""; } catch (e) {} return send(res, 400, { error: "Please choose a stronger password." + (m ? " (" + m + ")" : "") }); }
       throw new Error("save " + r.status + " " + t);
     }
   }

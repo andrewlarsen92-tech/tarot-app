@@ -1493,7 +1493,11 @@ async function accInit() {
     const { data } = await ACC.sb.auth.getSession();
     ACC.user = data.session ? data.session.user : null;
     if (ACC.user) cloudSync();
-    if (/[?&]premium=1/.test(location.search)) { history.replaceState(null, "", location.pathname + location.hash); if (ACC.user) setTimeout(() => premiumCheck(0), 800); }
+    if (/[?&]premium=1/.test(location.search)) {
+      const sid = new URLSearchParams(location.search).get("session_id") || "";
+      history.replaceState(null, "", location.pathname + location.hash);
+      if (ACC.user) setTimeout(() => premiumCheck(0, sid), 300);
+    }
     else if (ACC.user) ACC.sb.auth.getUser().then(({ data: d }) => {
       /* the saved sign-in may be old: pick up a Premium change (joined, renewed or cancelled) */
       if (d && d.user && ACC.user && d.user.id === ACC.user.id && !!(d.user.app_metadata || {}).premium !== hasPremium()) { ACC.user = d.user; cloudSync(); accRefresh(); }
@@ -1725,13 +1729,14 @@ async function manageMembership() {
   catch (e) { ACC.busy = false; ACC.msg = e.message; renderAccount(); }
 }
 /* Back from Checkout: Stripe tells our server within a few seconds, then the account shows Premium. */
-async function premiumCheck(n) {
+async function premiumCheck(n, sessionId) {
   if (!ACC.sb || !ACC.user) return;
+  if (n === 0 || n % 3 === 0) await fetch("/api/premium-sync", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await authToken() }, body: JSON.stringify({ session_id: sessionId || "" }) }).catch(() => {});
   await ACC.sb.auth.refreshSession().catch(() => {});
   const { data } = await ACC.sb.auth.getUser().catch(() => ({ data: {} }));
   if (data && data.user) ACC.user = data.user;
   if (hasPremium()) { ACC.msg = "✦ Welcome to Premium! Every spread, questions, history and your AI tarot reader are now open. ✦"; cloudSync(); accRefresh(); return; }
-  if (n < 10) { ACC.msg = "Thank you! Adding Premium to your account…"; accRefresh(); setTimeout(() => premiumCheck(n + 1), 2500); }
+  if (n < 10) { ACC.msg = "Thank you! Adding Premium to your account…"; accRefresh(); setTimeout(() => premiumCheck(n + 1, sessionId), 2500); }
   else { ACC.msg = "Your payment went through. Premium can take a minute to appear. Close and reopen the app if it does not show soon."; accRefresh(); }
 }
 /* =========================================================

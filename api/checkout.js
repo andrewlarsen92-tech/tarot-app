@@ -2,19 +2,21 @@
 // ("monthly" or "yearly") and the person's sign-in token. New members get a
 // 7-day free trial. The Supabase user id travels with the subscription, so the
 // webhook knows whose account to turn Premium on.
-const { send, readJson, currentUser, isPremium, origin, stripe } = require("./_lib");
+const { send, readJson, currentUser, isPremium, origin, stripe, supaAdmin } = require("./_lib");
+const { setup } = require("./_stripe");
 const TRIAL_DAYS = 7;
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return send(res, 405, { error: "Use POST" });
   const s = stripe();
-  const prices = { monthly: process.env.STRIPE_PRICE_MONTHLY, yearly: process.env.STRIPE_PRICE_YEARLY };
-  if (!s || !prices.monthly || !prices.yearly) return send(res, 503, { error: "Payments are not set up yet." });
+  if (!s || !supaAdmin()) return send(res, 503, { error: "Payments are not set up yet." });
   try {
     const user = await currentUser(req);
     if (!user) return send(res, 401, { error: "Please sign in first." });
     if (isPremium(user)) return send(res, 409, { error: "You are already a Premium member." });
     const body = await readJson(req, 2000);
+    const { prices } = await setup();
+    if (!prices) return send(res, 503, { error: "Payments are not set up yet." });
     const price = prices[body.plan];
     if (!price) return send(res, 400, { error: "Unknown plan." });
     const home = origin(req);
@@ -31,7 +33,7 @@ module.exports = async (req, res) => {
         ...(known ? {} : { trial_period_days: TRIAL_DAYS })
       },
       allow_promotion_codes: true,
-      success_url: home + "/?premium=1#account",
+      success_url: home + "/?premium=1&session_id={CHECKOUT_SESSION_ID}#account",
       cancel_url: home + "/#home"
     });
     send(res, 200, { url: session.url });

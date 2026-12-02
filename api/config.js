@@ -7,7 +7,7 @@ const { supaUrl, supaAnon, supaAdmin } = require("./_lib");
 module.exports = (req, res) => {
   const env = process.env;
   const url = supaUrl(), key = supaAnon();
-  const stripe = !!(env.STRIPE_SECRET_KEY && env.STRIPE_PRICE_MONTHLY && env.STRIPE_PRICE_YEARLY && supaAdmin());
+  const stripe = !!(env.STRIPE_SECRET_KEY && supaAdmin());
   const ai = !!env.ANTHROPIC_API_KEY;
   res.setHeader("Content-Type", "application/json");
   res.setHeader("Cache-Control", "no-store");

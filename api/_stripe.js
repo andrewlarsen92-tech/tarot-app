@@ -64,7 +64,7 @@ async function ensurePortal(s, prices) {
   };
   if (prices.product) features.subscription_update = { enabled: true, default_allowed_updates: ["price"], proration_behavior: "create_prorations", products: [{ product: prices.product, prices: [prices.monthly, prices.yearly] }] };
   const c = await s.billingPortal.configurations.create({
-    business_profile: { headline: "Fairies Tell Premium: change your plan, update your card or cancel." },
+    business_profile: { headline: "Manage your Fairies Tell Premium membership" },
     default_return_url: SITE + "/#account", features, metadata: { app: APP }
   });
   return c.id;

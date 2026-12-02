@@ -507,6 +507,11 @@ a.reveal, a.secondary { display: inline-block; text-decoration: none; }
 .acctabs button { border: none; background: none; color: var(--cream); padding: 8px 16px; border-radius: 999px; font-weight: 700; cursor: pointer; }
 .acctabs button[aria-selected="true"] { background: var(--yellow); color: var(--navy); }
 .accmsg { color: var(--pink) !important; font-weight: 700; }
+.pwrow { display: flex; gap: 6px; }
+.pwrow input { flex: 1; min-width: 0; }
+.pwshow { border: 1.5px solid rgba(251,233,207,.32); background: rgba(8,36,87,.62); color: var(--yellow); border-radius: 10px; padding: 0 14px; font-weight: 700; cursor: pointer; }
+.linkbtn { border: none; background: none; padding: 0; color: var(--yellow); font-weight: 700; text-decoration: underline; cursor: pointer; font-size: 1rem; }
+.acch { margin: 0 0 10px; }
 .topbar-inner .brand { margin-right: auto; }
 .accbtn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px 7px 8px; border-radius: 999px; background: var(--pink); color: var(--navy); font-weight: 700; font-size: .88rem; text-decoration: none; box-shadow: 0 2px 0 #C2569A; white-space: nowrap; }
 .accbtn:hover { background: #FF9BD3; }
@@ -1530,7 +1535,8 @@ function renderHistoryItem(id) {
 }
 
 /* =========================================================
-   OPTIONAL ACCOUNT (Supabase, email sign-in link, no password)
+   OPTIONAL ACCOUNT (Supabase). The email link is used once, to confirm the
+   email; after that people sign in with a username (or email) and password.
    Readings always save on the device. When signed in they also save to the
    account, so they appear on every device the person signs in on.
    ========================================================= */
@@ -1548,12 +1554,15 @@ async function accInit() {
     ACC.sb.auth.onAuthStateChange((ev, session) => {
       const was = ACC.user && ACC.user.id;
       ACC.user = session ? session.user : null;
-      if (ACC.user && ACC.user.id !== was) { if (ev === "SIGNED_IN") { track("signin"); setTimeout(trFlush, 800); } cloudSync(); if (!accName() && ACC.pendingName) accSetName(ACC.pendingName); if (/access_token|type=magiclink|type=signup/.test(location.hash) || ev === "SIGNED_IN" && /^#?$/.test(location.hash)) location.hash = "#account"; }
+      if (ACC.user && ACC.user.id !== was) { if (ev === "SIGNED_IN") { track("signin"); setTimeout(trFlush, 800); } cloudSync(); if (!accName() && ACC.pendingName) accSetName(ACC.pendingName); if (/access_token|type=magiclink|type=signup/.test(location.hash) || ev === "SIGNED_IN" && /^#?$/.test(location.hash)) location.hash = "#account"; accClaim(); }
       accRefresh();
     });
     const { data } = await ACC.sb.auth.getSession();
     ACC.user = data.session ? data.session.user : null;
-    if (ACC.user) cloudSync();
+    if (ACC.user) { cloudSync(); accClaim(); }
+    /* A "Forgot your password?" link: once signed in, ask for a new password. */
+    if (/[?&]reset=1/.test(location.search)) { ACC.resetting = true; store.set("ft.reset", Date.now()); if (!/[?&]pair=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); }
+    else if (Date.now() - (store.get("ft.reset", 0) || 0) < 30 * 60 * 1000) ACC.resetting = true;
     const pairId = new URLSearchParams(location.search).get("pair");
     if (pairId) { history.replaceState(null, "", location.pathname + location.hash); if (data.session && isHomeScreenApp() === false) await pairHandOver(pairId, data.session); }
     if (!ACC.user) pairPoll();
@@ -1594,18 +1603,42 @@ function renderAccount() {
   const msg = ACC.msg ? `<p class="accmsg">${esc(ACC.msg)}</p>` : "";
   if (!ACC.ready) h = `<p>Loading…</p>`;
   else if (ACC.off) h = `<p>Sign-in is not available right now, so your readings are saved on this device only. Please try again later.</p>`;
+  else if (ACC.user && accNeedsSetup() && !ACC.skipSetup) {
+    const needPw = !accHasPw();
+    h = `<div class="accsent"><div class="plico" aria-hidden="true">🔑</div>
+    <h3>${needPw ? "Choose a username and password" : "Choose a username"}</h3>
+    <p>Your email <strong>${esc(ACC.user.email)}</strong> is confirmed. ${needPw ? "Pick a username and password, and from now on you sign in with those. No more email links." : "Pick a username to sign in with, together with your password."}</p></div>
+    <form class="accform" id="accSetupForm">
+      ${accName() ? "" : `<label for="accSetName">Your name</label><input type="text" id="accSetName" required maxlength="40" autocomplete="name" placeholder="Your name" value="${esc(ACC.pendingName || "")}">`}
+      <label for="accSetUser">Username</label>
+      <input type="text" id="accSetUser" required minlength="3" maxlength="20" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="e.g. moonchild" value="${esc(ACC.wantUser || ((ACC.user.user_metadata || {}).username || ""))}">
+      ${needPw ? pwFields("new-password") : ""}
+      <button class="reveal small" type="submit"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Saving…" : "Save and continue"}</button>
+    </form>${msg}
+    <p class="hint" style="margin-top:12px">Usernames are 3 to 20 letters or numbers. Passwords need at least 8 characters.</p>
+    <div class="actions" style="justify-content:flex-start;margin:10px 0 0"><button class="secondary small" type="button" id="accSkip">Not now</button></div>`;
+  }
+  else if (ACC.user && ACC.resetting) h = `<div class="accsent"><div class="plico" aria-hidden="true">🔑</div>
+    <h3>Choose a new password</h3>
+    <p>You are signed in as <strong>${esc(accUser() || ACC.user.email)}</strong>. Type your new password twice.</p></div>
+    <form class="accform" id="accPwForm">
+      <input type="text" hidden autocomplete="username" value="${esc(accUser() || ACC.user.email)}">
+      ${pwFields("new-password")}
+      <button class="reveal small" type="submit"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Saving…" : "Save my new password"}</button>
+    </form>${msg}
+    <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><button class="secondary small" type="button" id="accPwCancel">Cancel</button></div>`;
   else if (ACC.user && !accName()) h = `<p>You are signed in as <strong>${esc(ACC.user.email)}</strong>.</p>
     <form class="accform" id="accNameForm">
       <label for="accNameNew">What should the fairies call you?</label>
       <input type="text" id="accNameNew" required maxlength="40" autocomplete="name" placeholder="Your name" value="${esc(ACC.pendingName || "")}">
       <button class="reveal small" type="submit"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Saving…" : "Save my name"}</button>
     </form>${msg}`;
-  else if (ACC.user) h = `<p>Hello, <strong>${esc(accName())}</strong>! You are signed in with <strong>${esc(ACC.user.email)}</strong>.</p>
+  else if (ACC.user) h = `<p>Hello, <strong>${esc(accName())}</strong>! You are signed in${accUser() ? ` as <strong>${esc(accUser())}</strong>` : ""} with <strong>${esc(ACC.user.email)}</strong>.</p>
     <p class="accplan">${hasPremium() ? "✦ Premium member" : "Free plan"}</p>
-    <p>You stay signed in on this device until you tap Sign out.</p>
+    <p>You stay signed in on this device until you tap Sign out. Next time, sign in with your username${accUser() ? ` <strong>${esc(accUser())}</strong>` : ""} and password.</p>
     <p>${hasPremium() ? "Every reading you reveal is saved to your account, so sign in with the same email on your phone, tablet or computer and your reading history will be there." : "🔒 Reading history and keeping your readings on all your devices are part of <strong>Premium</strong>."}</p>
     ${msg}
-    <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><a class="reveal small" href="#history">See my readings</a>${hasPremium() ? "" : `<button class="gopremium small" type="button" data-premium>✦ Upgrade to Premium</button>`}${hasPremium() && (ACC.user.app_metadata || {}).stripe_customer ? `<button class="secondary small" type="button" id="accManage"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Opening…" : "Manage my membership"}</button>` : ""}<button class="secondary small" type="button" id="accRename">Change my name</button><button class="secondary small" type="button" id="accOut">Sign out</button></div>${!hasPremium() && ACC.cfg.stripe ? `
+    <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><a class="reveal small" href="#history">See my readings</a>${hasPremium() ? "" : `<button class="gopremium small" type="button" data-premium>✦ Upgrade to Premium</button>`}${hasPremium() && (ACC.user.app_metadata || {}).stripe_customer ? `<button class="secondary small" type="button" id="accManage"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Opening…" : "Manage my membership"}</button>` : ""}<button class="secondary small" type="button" id="accRename">Change my name</button><button class="secondary small" type="button" id="accNewPw">Change my password</button><button class="secondary small" type="button" id="accOut">Sign out</button></div>${!hasPremium() && ACC.cfg.stripe ? `
     <form class="accform giftform" id="accGiftForm">
       <label for="accGift">Have a gift code?</label>
       <div class="giftrow"><input type="text" id="accGift" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Gift code"><button class="reveal small" type="submit"${GIFT.busy ? " disabled" : ""}>${GIFT.busy ? "Checking…" : "Use code"}</button></div>
@@ -1616,39 +1649,162 @@ function renderAccount() {
     <p>Go back to the <strong>Fairies Tell app</strong> on your Home Screen. It signs you in by itself in a few seconds.</p>
     <p class="hint">You can close this page.</p></div>`;
   else if (ACC.sent) h = `<div class="accsent"><div class="plico" aria-hidden="true">💌</div>
-    <h3>Check your email</h3>
-    <p>We sent a link to <strong>${esc(ACC.sent)}</strong>.</p>
-    <p>Open the email and tap the link to verify your email and sign in. It brings you straight back to Fairies Tell, signed in.</p>
+    <h3>${ACC.sentKind === "forgot" ? "Check your email" : "Confirm your email"}</h3>
+    ${ACC.sentKind === "forgot"
+      ? `<p>If there is a Fairies Tell account for <strong>${esc(ACC.sent)}</strong>, we have emailed it a sign-in link.</p>
+    <p>Tap the link in the email. It signs you in and asks you to choose a new password.</p>`
+      : `<p>We sent a link to <strong>${esc(ACC.sent)}</strong>.</p>
+    <p>Open the email and tap the link to confirm your email. <strong>You only do this once.</strong> After that you sign in with your username and password.</p>`}
     ${store.get("ft.pair", null) ? `<p><strong>Keep this app open.</strong> When you tap the link, it may open in Safari. This app then signs you in by itself.</p>` : ""}
     <p class="hint">It can take a minute to arrive. If you can’t find it, check your spam folder.</p></div>
     ${msg}
-    <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><button class="secondary small" type="button" id="accAgain">Use a different email</button></div>`;
+    <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><button class="secondary small" type="button" id="accAgain">Go back</button></div>`;
+  else if (ACC.mode === "forgot") h = `<h3 class="acch">Forgot your password?</h3>
+    <p>Enter your username or email. We will email you a link that signs you in, then you choose a new password.</p>
+    <p>Made your account before usernames? Do the same to make your username and password.</p>
+    <form class="accform" id="accForgotForm">
+      <label for="accForgotWho">Username or email</label>
+      <input type="text" id="accForgotWho" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Username or email" value="${esc(ACC.lastWho || "")}">
+      <button class="reveal small" type="submit"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Sending…" : "Email me a link"}</button>
+    </form>${msg}
+    <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><button class="secondary small" type="button" data-accmode="signin">Back to sign in</button></div>`;
   else {
     const create = ACC.mode !== "signin";
-    h = `<div class="acctabs" role="tablist"><button type="button" role="tab" data-accmode="create" aria-selected="${create}">Create account</button><button type="button" role="tab" data-accmode="signin" aria-selected="${!create}">Sign in</button></div>
-    <p>${create ? "An account is <strong>optional</strong>. With one, your readings are saved to your account so you can see them on any phone or computer. There is no password: we email you a link to sign in." : "Welcome back! Enter your email and we will send you a link to sign in. There is no password."}</p>
+    h = `<div class="acctabs" role="tablist"><button type="button" role="tab" data-accmode="signin" aria-selected="${!create}">Sign in</button><button type="button" role="tab" data-accmode="create" aria-selected="${create}">Create account</button></div>
+    ${create ? `<p>An account is <strong>optional</strong>. With one, your readings are saved to your account so you can see them on any phone or computer.</p>
+    <p>We email you a link <strong>once</strong> to confirm your email. After that you sign in with your username and password.</p>
     <form class="accform" id="accForm">
-      ${create ? `<label for="accName">Your name</label><input type="text" id="accName" required maxlength="40" autocomplete="name" placeholder="Your name">` : ""}
+      <label for="accName">Your name</label><input type="text" id="accName" required maxlength="40" autocomplete="name" placeholder="Your name">
       <label for="accEmail">Your email</label>
       <input type="email" id="accEmail" required autocomplete="email" inputmode="email" placeholder="you@example.com">
-      <button class="reveal small" type="submit"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Sending…" : create ? "Create my account" : "Email me a sign-in link"}</button>
-    </form>${msg}`;
+      <label for="accNewUser">Choose a username</label>
+      <input type="text" id="accNewUser" required minlength="3" maxlength="20" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="e.g. moonchild">
+      ${pwFields("new-password")}
+      <button class="reveal small" type="submit"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Creating…" : "Create my account"}</button>
+    </form>${msg}
+    <p class="hint" style="margin-top:12px">Usernames are 3 to 20 letters or numbers. Passwords need at least 8 characters.</p>`
+    : `<p>Welcome back! Sign in with your username and password. You stay signed in until you tap Sign out.</p>
+    <form class="accform" id="accLoginForm">
+      <label for="accWho">Username</label>
+      <input type="text" id="accWho" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Username (or your email)" value="${esc(ACC.lastWho || "")}">
+      <label for="accPw">Password</label>
+      <div class="pwrow"><input type="password" id="accPw" required autocomplete="current-password" placeholder="Password"><button type="button" class="pwshow" data-pwshow aria-label="Show password">Show</button></div>
+      <button class="reveal small" type="submit"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Signing in…" : "Sign in"}</button>
+    </form>${msg}
+    <p style="margin-top:14px"><button type="button" class="linkbtn" data-accmode="forgot">Forgot your password?</button></p>
+    <p class="hint">Made your account before usernames? Tap “Forgot your password?” and we will email you a link to make your username and password.</p>`}`;
   }
+  /* keep what the person already typed when the page redraws (for example after an error message) */
+  const typed = {}; $("#accBody").querySelectorAll("input[id]").forEach(i => { if (i.value) typed[i.id] = i.value; });
   $("#accBody").innerHTML = h;
+  $("#accBody").querySelectorAll("input[id]").forEach(i => { if (typed[i.id] !== undefined) i.value = typed[i.id]; });
 }
-async function accSend(email, name) {
+const accUser = () => ((ACC.user && ACC.user.app_metadata) || {}).username || "";
+const accHasPw = () => !!(ACC.user && (((ACC.user.app_metadata || {}).has_pw) || ((ACC.user.user_metadata || {}).has_pw)));
+const accNeedsSetup = () => !!ACC.user && (!accUser() || !accHasPw());
+const pwFields = ac => `<label for="accPw1">Password</label>
+      <div class="pwrow"><input type="password" id="accPw1" required minlength="8" maxlength="72" autocomplete="${ac}" placeholder="At least 8 characters"><button type="button" class="pwshow" data-pwshow aria-label="Show password">Show</button></div>
+      <label for="accPw2">Type your password again</label>
+      <input type="password" id="accPw2" required minlength="8" maxlength="72" autocomplete="${ac}" placeholder="Password again">`;
+const USER_RE = /^[a-z0-9][a-z0-9._-]{2,19}$/;
+async function authApi(body, token) {
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = "Bearer " + token;
+  const r = await fetch("/api/auth", { method: "POST", headers, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, ...j };
+}
+function newPairId() { return [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join(""); }
+/* Read the two password boxes; returns the password or sets an error message. */
+function readPw() {
+  const a = $("#accPw1").value, b = $("#accPw2").value;
+  if (a.length < 8) { ACC.msg = "Your password needs at least 8 characters."; return ""; }
+  if (a !== b) { ACC.msg = "The two passwords don’t match. Please type them again."; return ""; }
+  return a;
+}
+/* Create an account: name, email, username and password. Supabase emails a link once to confirm the email. */
+async function accCreate(name, email, username) {
   if (!ACC.sb || ACC.busy) return;
-  ACC.busy = true; ACC.msg = ""; ACC.pendingName = name || ""; renderAccount();
-  const options = { emailRedirectTo: location.origin + "/", shouldCreateUser: true };
-  /* In the Home Screen app, the email link opens in Safari instead. A pair id lets the app pick up that sign-in. */
-  let pid = "";
-  if (isHomeScreenApp()) { pid = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join(""); options.emailRedirectTo += "?pair=" + pid; }
-  if (name) options.data = { name };
-  const { error } = await ACC.sb.auth.signInWithOtp({ email, options });
-  ACC.busy = false;
-  if (error) ACC.msg = /rate|seconds/i.test(error.message) ? "Please wait a minute before asking for another email." : "That did not work: " + error.message;
-  else { ACC.sent = email; if (pid) { store.set("ft.pair", { id: pid, ts: Date.now() }); pairPoll(); } }
+  ACC.msg = "";
+  username = username.trim().toLowerCase();
+  if (!USER_RE.test(username)) { ACC.msg = "Usernames are 3 to 20 letters or numbers (dots, dashes and underscores are fine too)."; return renderAccount(); }
+  const password = readPw(); if (!password) return renderAccount();
+  ACC.busy = true; ACC.pendingName = name; renderAccount();
+  try {
+    const chk = await authApi({ action: "check", username });
+    if (chk.ok && chk.free === false) { ACC.busy = false; ACC.msg = "Sorry, that username is taken. Please try another."; return renderAccount(); }
+    const options = { emailRedirectTo: location.origin + "/", data: { name, username, has_pw: true } };
+    /* In the Home Screen app, the email link opens in Safari instead. A pair id lets the app pick up that sign-in. */
+    let pid = "";
+    if (isHomeScreenApp()) { pid = newPairId(); options.emailRedirectTo += "?pair=" + pid; }
+    const { data, error } = await ACC.sb.auth.signUp({ email, password, options });
+    ACC.busy = false;
+    if (error) ACC.msg = /registered|exists/i.test(error.message) ? "There is already an account with this email. Tap Sign in, or “Forgot your password?”." : /rate|seconds/i.test(error.message) ? "Please wait a minute before trying again." : /password/i.test(error.message) ? "Please choose a stronger password." : "That did not work: " + error.message;
+    else if (data && data.user && Array.isArray(data.user.identities) && !data.user.identities.length) ACC.msg = "There is already an account with this email. Tap Sign in, or “Forgot your password?”.";
+    else if (data && data.session) { ACC.sent = ""; }
+    else { ACC.sent = email; ACC.sentKind = "create"; if (pid) { store.set("ft.pair", { id: pid, ts: Date.now() }); pairPoll(); } }
+  } catch (e) { ACC.busy = false; ACC.msg = "That did not work. Please check your connection and try again."; }
   renderAccount();
+}
+/* Sign in with username (or email) and password. */
+async function accLogin(who, password) {
+  if (!ACC.sb || ACC.busy) return;
+  ACC.busy = true; ACC.msg = ""; ACC.lastWho = who; renderAccount();
+  try {
+    const j = await authApi({ action: "login", who, password });
+    if (j.access_token) {
+      const { error } = await ACC.sb.auth.setSession({ access_token: j.access_token, refresh_token: j.refresh_token });
+      if (error) ACC.msg = "That did not work: " + error.message;
+      else { ACC.lastWho = ""; store.set("ft.pair", null); }
+    } else ACC.msg = j.error || "That did not work. Please try again.";
+  } catch (e) { ACC.msg = "That did not work. Please check your connection and try again."; }
+  ACC.busy = false; accRefresh();
+  if (ACC.user) location.hash = "#account";
+}
+/* Forgot password (or an older account with no password yet): email a link that signs in and asks for a new password. */
+async function accForgot(who) {
+  if (!ACC.sb || ACC.busy) return;
+  ACC.busy = true; ACC.msg = ""; ACC.lastWho = who; renderAccount();
+  let redirect = location.origin + "/?reset=1", pid = "";
+  if (isHomeScreenApp()) { pid = newPairId(); redirect += "&pair=" + pid; }
+  try {
+    const j = await authApi({ action: "forgot", who, redirect });
+    if (j.ok) { ACC.sent = who; ACC.sentKind = "forgot"; store.set("ft.reset", Date.now()); if (pid) { store.set("ft.pair", { id: pid, ts: Date.now() }); pairPoll(); } }
+    else ACC.msg = j.error || "That did not work. Please try again.";
+  } catch (e) { ACC.msg = "That did not work. Please check your connection and try again."; }
+  ACC.busy = false; renderAccount();
+}
+/* Save username and/or password on the signed-in account (the server keeps usernames unique). */
+async function accSave(body, name) {
+  if (!ACC.sb || ACC.busy) return false;
+  ACC.busy = true; ACC.msg = ""; renderAccount();
+  let ok = false;
+  try {
+    const { data } = await ACC.sb.auth.getSession();
+    const j = await authApi(Object.assign({ action: "setup" }, body), data.session && data.session.access_token);
+    if (j.ok) {
+      ok = true;
+      if (name) await ACC.sb.auth.updateUser({ data: { name } });
+      const r = await ACC.sb.auth.refreshSession();
+      if (r.data && r.data.user) ACC.user = r.data.user;
+    } else ACC.msg = j.error || "That did not work. Please try again.";
+  } catch (e) { ACC.msg = "That did not work. Please check your connection and try again."; }
+  ACC.busy = false; accRefresh();
+  return ok;
+}
+/* After the one-time email link: keep the username chosen when the account was made. */
+let claiming = false;
+async function accClaim() {
+  const u = ACC.user, want = u && (u.user_metadata || {}).username;
+  if (!u || claiming || accUser() || !want || !(u.user_metadata || {}).has_pw) return;
+  claiming = true;
+  try {
+    const { data } = await ACC.sb.auth.getSession();
+    const j = await authApi({ action: "setup", username: want }, data.session && data.session.access_token);
+    if (j.ok) { const r = await ACC.sb.auth.refreshSession(); if (r.data && r.data.user) ACC.user = r.data.user; }
+    else if (j.status === 409) ACC.msg = "Someone took the username “" + want + "” first. Please choose another.";
+  } catch (e) {}
+  claiming = false; accRefresh();
 }
 const isHomeScreenApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 /* The Home Screen app waits here for the email link (opened in Safari) to hand over the sign-in. */
@@ -1690,7 +1846,7 @@ async function accSetName(name) {
   else { if (data && data.user) ACC.user = data.user; ACC.pendingName = ""; ACC.renaming = false; }
   accRefresh();
 }
-async function accOut() { if (ACC.sb) await ACC.sb.auth.signOut(); ACC.user = null; ACC.sent = ""; ACC.msg = ""; store.set("ft.who", null); accRefresh(); }
+async function accOut() { if (ACC.sb) await ACC.sb.auth.signOut(); ACC.user = null; ACC.sent = ""; ACC.msg = ""; ACC.mode = "signin"; ACC.resetting = false; ACC.skipSetup = false; store.set("ft.reset", 0); store.set("ft.who", null); accRefresh(); }
 
 /* Upload one reading (or a deletion) to the signed-in account. */
 const rowOf = (e, del) => ({ user_id: ACC.user.id, id: e.id, ts: e.ts, k: e.k, d: e.d, deleted: !!del });
@@ -3097,13 +3253,28 @@ function start() {
   // Account
   $("#accBody").addEventListener("submit", e => {
     const id = e.target.id; if (!/^acc/.test(id)) return; e.preventDefault();
-    if (id === "accForm") { const v = $("#accEmail").value.trim(), n = $("#accName") ? $("#accName").value.trim() : ""; if (v) accSend(v, n); }
+    if (id === "accForm") { const v = $("#accEmail").value.trim(), n = $("#accName").value.trim(), u = $("#accNewUser").value; if (v && n && u) accCreate(n, v, u); }
+    if (id === "accLoginForm") { const w = $("#accWho").value.trim(), p = $("#accPw").value; if (w && p) accLogin(w, p); }
+    if (id === "accForgotForm") { const w = $("#accForgotWho").value.trim(); if (w) accForgot(w); }
+    if (id === "accSetupForm") {
+      const u = $("#accSetUser").value.trim().toLowerCase(), n = $("#accSetName") ? $("#accSetName").value.trim() : "";
+      ACC.wantUser = u; if (n) ACC.pendingName = n;
+      if (!USER_RE.test(u)) { ACC.msg = "Usernames are 3 to 20 letters or numbers (dots, dashes and underscores are fine too)."; return renderAccount(); }
+      const body = { username: u };
+      if ($("#accPw1")) { const p = readPw(); if (!p) return renderAccount(); body.password = p; }
+      accSave(body, n).then(ok => { if (ok) { ACC.wantUser = ""; ACC.pendingName = ""; ACC.resetting = false; store.set("ft.reset", 0); ACC.msg = "All set! Next time, sign in with your username and password."; renderAccount(); } });
+    }
+    if (id === "accPwForm") { const p = readPw(); if (!p) return renderAccount(); accSave({ password: p }).then(ok => { if (ok) { ACC.resetting = false; store.set("ft.reset", 0); ACC.msg = "Your new password is saved."; renderAccount(); } }); }
     if (id === "accGiftForm") { const c = $("#accGift").value.trim(); if (c) redeemGift(c); }
     if (id === "accNameForm") { const n = $("#accNameNew").value.trim(); if (n) accSetName(n); }
   });
   $("#accBody").addEventListener("click", e => {
     if (e.target.closest("#accOut")) accOut();
     if (e.target.closest("#accAgain")) { ACC.sent = ""; ACC.msg = ""; renderAccount(); }
+    if (e.target.closest("#accSkip")) { ACC.skipSetup = true; ACC.msg = ""; renderAccount(); }
+    if (e.target.closest("#accNewPw")) { ACC.resetting = true; ACC.msg = ""; renderAccount(); }
+    if (e.target.closest("#accPwCancel")) { ACC.resetting = false; store.set("ft.reset", 0); ACC.msg = ""; renderAccount(); }
+    const sh = e.target.closest("[data-pwshow]"); if (sh) { const show = sh.textContent === "Show"; sh.closest("form").querySelectorAll("input[type=password], input[data-pw]").forEach(i => { i.type = show ? "text" : "password"; i.toggleAttribute("data-pw", show); }); sh.textContent = show ? "Hide" : "Show"; return; }
     const m = e.target.closest("[data-accmode]"); if (m) { ACC.mode = m.dataset.accmode; ACC.msg = ""; renderAccount(); }
     if (e.target.closest("#accManage")) manageMembership();
     if (e.target.closest("#accRename")) { ACC.pendingName = accName(); ACC.user.user_metadata = Object.assign({}, ACC.user.user_metadata, { name: "" }); renderAccount(); }

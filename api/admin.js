@@ -3,7 +3,7 @@
 // ADMIN_PASSWORD. Accounts come from Supabase Auth, plans from Stripe, and
 // usage from the app_events table (see api/track.js).
 const crypto = require("crypto");
-const { send, readJson, supaUrl, supaAdmin, stripe } = require("./_lib");
+const { send, readJson, supaUrl, supaAdmin, stripe, allUsers } = require("./_lib");
 const { fetchEvents, SQL, dbUrl } = require("./_events");
 
 const hash = s => crypto.createHash("sha256").update(String(s)).digest();
@@ -11,19 +11,6 @@ function passwordOk(given) {
   const real = process.env.ADMIN_PASSWORD || "";
   if (!real || typeof given !== "string" || !given) return false;
   return crypto.timingSafeEqual(hash(given), hash(real));
-}
-
-async function allUsers() {
-  const out = [];
-  for (let page = 1; page <= 50; page++) {
-    const r = await fetch(supaUrl() + "/auth/v1/admin/users?page=" + page + "&per_page=1000", { headers: { apikey: supaAdmin(), Authorization: "Bearer " + supaAdmin() } });
-    if (!r.ok) throw new Error("Supabase users: " + r.status + " " + (await r.text()).slice(0, 200));
-    const j = await r.json();
-    const list = Array.isArray(j) ? j : j.users || [];
-    out.push(...list);
-    if (list.length < 1000) break;
-  }
-  return out;
 }
 
 // customer id -> subscription summary (the newest subscription per customer)

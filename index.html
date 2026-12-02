@@ -604,6 +604,32 @@ body.client .tabbar { display: none; }
 [data-section="questions"].plocked > :not(.intro):not(.qlock) { display: none !important; }
 [data-section="questions"]:not(.plocked) .qlock { display: none; }
 .smore { margin-top: 18px; }
+/* AI tarot reader */
+.aibox { margin-top: 18px; }
+.aiinvite .reveal { margin-top: 4px; }
+.deck.aichat { width: min(640px, 100%); height: 100%; grid-template-rows: auto 1fr auto auto; }
+.aichat .deck-head h3 { display: flex; align-items: center; gap: 10px; }
+.aichat .deck-head img { width: 30px; height: 30px; border-radius: 50%; box-shadow: 0 0 0 2px var(--cream); }
+.ailog { overflow-y: auto; padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 10px; -webkit-overflow-scrolling: touch; }
+.aiintro { margin: 0 auto 4px; max-width: 40ch; text-align: center; font-size: .82rem; color: var(--muted); }
+.aimsg { max-width: 88%; padding: 10px 14px; border-radius: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.aimsg p { margin: 0 0 .7em; } .aimsg p:last-child { margin-bottom: 0; }
+.aimsg.me { align-self: flex-end; background: var(--pink); color: var(--navy); font-weight: 600; border-bottom-right-radius: 4px; }
+.aimsg.ai { align-self: flex-start; background: rgba(251,233,207,.1); border: 1px solid rgba(251,233,207,.22); color: var(--cream); border-bottom-left-radius: 4px; }
+.aimsg.ai strong { color: var(--yellow); }
+.aimsg.typing { display: flex; gap: 6px; padding: 14px 16px; }
+.aimsg.typing span { width: 8px; height: 8px; border-radius: 50%; background: var(--yellow); animation: aidot 1s infinite ease-in-out; }
+.aimsg.typing span:nth-child(2) { animation-delay: .15s; } .aimsg.typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes aidot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-4px); } }
+.aierr { align-self: center; text-align: center; color: #FFC2C2; font-size: .9rem; }
+.aisugg { display: flex; gap: 8px; overflow-x: auto; padding: 0 14px 8px; scrollbar-width: none; }
+.aisugg:empty { display: none; }
+.aisugg button { flex: none; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--yellow); background: rgba(255,217,59,.1); color: var(--yellow); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+.aiform { display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px; border-top: 1px solid var(--line); background: rgba(4,22,58,.5); }
+.aiform textarea { flex: 1; min-width: 0; resize: none; font: inherit; font-size: 16px; line-height: 1.35; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(251,233,207,.08); color: var(--cream); max-height: 120px; }
+.aiform textarea::placeholder { color: var(--muted); }
+.aiform .reveal { flex: none; }
+.ptrial { grid-column: 1 / -1; margin: 4px 0 0; text-align: center; color: var(--yellow); font-weight: 700; font-size: .9rem; }
 /* Premium pop-up */
 .deck.premium { position: relative; overflow-x: hidden; width: min(640px, 100%); grid-template-rows: auto 1fr; overflow-y: auto; padding: 0; background: linear-gradient(180deg, #123E8C 0%, var(--navy) 40%); border: 3px solid var(--cream); box-shadow: 0 0 0 4px var(--pink), 0 24px 60px rgba(3,20,54,.6); }
 .premium .x { position: absolute; top: 12px; right: 12px; z-index: 2; }
@@ -758,6 +784,7 @@ body.client .tabbar { display: none; }
     </div>
     <p class="status" id="s-status"></p>
     <div class="sheet" id="s-report" aria-live="polite"></div>
+    <div class="aibox" data-aibox="s" hidden></div>
     <div class="smore" id="sMore" hidden></div>
   </section>
 
@@ -864,7 +891,7 @@ body.client .tabbar { display: none; }
       <img src="/icons/logo-192.png" alt="" width="72" height="72">
       <div class="eyebrow">Fairies Tell</div>
       <h3 id="premTitle">Premium</h3>
-      <p>Every spread, as often as you like, and the fairies answer all your questions.</p>
+      <p>Every spread, as often as you like, the fairies answer all your questions, and your own AI tarot reader talks you through every reading.</p>
     </div>
     <div class="prembody">
       <table class="premtable">
@@ -874,6 +901,7 @@ body.client .tabbar { display: none; }
           <tr><th scope="row">How often</th><td class="yes"><span aria-hidden="true">✓</span> Each free spread once a day</td><td class="yes p"><span aria-hidden="true">✓</span> As often as you like</td></tr>
           <tr><th scope="row">Ask the fairies your own questions</th><td class="no"><span aria-hidden="true">✕</span><span class="sr">Not included</span></td><td class="yes p"><span aria-hidden="true">✓</span> Unlimited questions</td></tr>
           <tr><th scope="row">6 more spreads, like Celtic Cross</th><td class="no"><span aria-hidden="true">✕</span><span class="sr">Not included</span></td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
+          <tr><th scope="row">✦ AI tarot reader: a deeper reading and answers to your questions</th><td class="no"><span aria-hidden="true">✕</span><span class="sr">Not included</span></td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
           <tr><th scope="row">In Person Reading</th><td class="yes"><span aria-hidden="true">✓</span> Included</td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
           <tr><th scope="row">Questions tab</th><td class="no"><span aria-hidden="true">✕</span><span class="sr">Not included</span></td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
           <tr><th scope="row">Reading history</th><td class="no"><span aria-hidden="true">✕</span><span class="sr">Not included</span></td><td class="yes p"><span aria-hidden="true">✓</span> Included</td></tr>
@@ -883,6 +911,14 @@ body.client .tabbar { display: none; }
       <div class="plans" id="premPlans"></div>
       <p class="premnote" id="premNote"></p>
     </div>
+  </div>
+</div>
+<div class="overlay" id="aiChat" hidden>
+  <div class="deck aichat" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+    <div class="deck-head"><h3 id="aiTitle"><img src="/icons/logo-192.png" alt="" width="30" height="30"> Your AI tarot reader</h3><button class="x" type="button" id="aiClose" aria-label="Close">✕</button></div>
+    <div class="ailog" id="aiLog" aria-live="polite"></div>
+    <div class="aisugg" id="aiSugg"></div>
+    <form class="aiform" id="aiForm"><textarea id="aiText" rows="1" maxlength="1500" placeholder="Ask about your cards…" aria-label="Your question for the tarot reader"></textarea><button class="reveal small" type="submit">Send</button></form>
   </div>
 </div>
 <div class="overlay" id="spInfo" hidden>
@@ -1427,8 +1463,9 @@ function renderHistoryItem(id) {
   if (!e) { $("#hItem").innerHTML = `<div class="empty"><h2>Reading not found</h2><p>It may have been deleted.</p></div>`; return; }
   const d = e.d;
   const body = d.t === "q" ? questionsReport(d) : d.t === "f" ? fairyReport(d) : spreadReport(d);
-  $("#hItem").innerHTML = `<p class="hstamp">${esc(kindName(e.k))} · saved ${esc(fmtStamp(e.ts))}</p>${body}${shareBlock(d)}
+  $("#hItem").innerHTML = `<p class="hstamp">${esc(kindName(e.k))} · saved ${esc(fmtStamp(e.ts))}</p>${body}<div class="aibox" data-aibox="h:${esc(e.id)}"></div>${shareBlock(d)}
     <div class="hdel noprint"><button type="button" class="ghostlink" data-hdel="${esc(e.id)}">Delete this reading from my history</button></div>`;
+  renderAiBoxes();
 }
 
 /* =========================================================
@@ -1436,13 +1473,14 @@ function renderHistoryItem(id) {
    Readings always save on the device. When signed in they also save to the
    account, so they appear on every device the person signs in on.
    ========================================================= */
-const ACC = { sb: null, user: null, ready: false, off: false, sent: "", busy: false, msg: "" };
+const ACC = { sb: null, user: null, ready: false, off: false, sent: "", busy: false, msg: "", cfg: {} };
 const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
 async function accInit() {
   try {
     const r = await fetch("/api/config", { cache: "no-store" });
     const cfg = r.ok ? await r.json() : {};
+    ACC.cfg = cfg;
     if (!cfg.url || !cfg.key) throw new Error("not set up");
     await loadScript(SUPABASE_JS);
     ACC.sb = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit" } });
@@ -1455,11 +1493,16 @@ async function accInit() {
     const { data } = await ACC.sb.auth.getSession();
     ACC.user = data.session ? data.session.user : null;
     if (ACC.user) cloudSync();
+    if (/[?&]premium=1/.test(location.search)) { history.replaceState(null, "", location.pathname + location.hash); if (ACC.user) setTimeout(() => premiumCheck(0), 800); }
+    else if (ACC.user) ACC.sb.auth.getUser().then(({ data: d }) => {
+      /* the saved sign-in may be old: pick up a Premium change (joined, renewed or cancelled) */
+      if (d && d.user && ACC.user && d.user.id === ACC.user.id && !!(d.user.app_metadata || {}).premium !== hasPremium()) { ACC.user = d.user; cloudSync(); accRefresh(); }
+    }).catch(() => {});
   } catch (e) { ACC.off = true; }
   ACC.ready = true; accRefresh();
 }
 function accRefresh() {
-  renderSpreadPicker(); applyLocks();
+  renderSpreadPicker(); applyLocks(); renderAiBoxes();
   if (!$("#premium").hidden) renderPlans();
   if (!$("[data-section=account]").hidden) renderAccount();
   if (!$("[data-section=home]").hidden) renderHome();
@@ -1493,7 +1536,7 @@ function renderAccount() {
     <p>You stay signed in on this device until you tap Sign out.</p>
     <p>${hasPremium() ? "Every reading you reveal is saved to your account, so sign in with the same email on your phone, tablet or computer and your reading history will be there." : "🔒 Reading history and keeping your readings on all your devices are part of <strong>Premium</strong>."}</p>
     ${msg}
-    <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><a class="reveal small" href="#history">See my readings</a>${hasPremium() ? "" : `<button class="gopremium small" type="button" data-premium>✦ Upgrade to Premium</button>`}<button class="secondary small" type="button" id="accRename">Change my name</button><button class="secondary small" type="button" id="accOut">Sign out</button></div>`;
+    <div class="actions" style="justify-content:flex-start;margin:14px 0 0"><a class="reveal small" href="#history">See my readings</a>${hasPremium() ? "" : `<button class="gopremium small" type="button" data-premium>✦ Upgrade to Premium</button>`}${hasPremium() && (ACC.user.app_metadata || {}).stripe_customer ? `<button class="secondary small" type="button" id="accManage"${ACC.busy ? " disabled" : ""}>${ACC.busy ? "Opening…" : "Manage my membership"}</button>` : ""}<button class="secondary small" type="button" id="accRename">Change my name</button><button class="secondary small" type="button" id="accOut">Sign out</button></div>`;
   else if (ACC.sent) h = `<p>We emailed a sign-in code to <strong>${esc(ACC.sent)}</strong>.</p>
     <form class="accform" id="accCodeForm">
       <label for="accCode">Type the code from the email</label>
@@ -1624,8 +1667,8 @@ function closeCardInfo() { $("#cardInfo").hidden = true; document.body.style.ove
    Example: price: "$4.99", checkout: "https://buy.stripe.com/..."
    Until a checkout link is added, the plan shows "Coming soon" and cannot be bought. */
 const PREMIUM_PLANS = [
-  { id: "monthly", name: "Monthly", per: "/ month", price: "", checkout: "", note: "Cancel any time" },
-  { id: "yearly", name: "Yearly", per: "/ year", price: "", checkout: "", note: "Best value", best: true }
+  { id: "monthly", name: "Monthly", per: "/ month", price: "$4.99", note: "Cancel any time" },
+  { id: "yearly", name: "Yearly", per: "/ year", price: "$29.99", note: "Save 50%", best: true }
 ];
 /* Free readers get these spreads, each once a day. Premium unlocks everything. */
 const FREE_SPREADS = ["one", "ppf", "mbs"];
@@ -1641,11 +1684,11 @@ function renderPlans() {
       <h4>${esc(pl.name)}</h4>
       <div class="pprice">${pl.price ? `<strong>${esc(pl.price)}</strong> <span>${esc(pl.per)}</span>` : `<strong class="soon">Price coming soon</strong>`}</div>
       ${pl.best ? "" : `<p class="pnote">${esc(pl.note)}</p>`}
-      <button class="reveal small" type="button" data-plan="${pl.id}"${pl.checkout ? "" : " disabled"}>${pl.checkout ? "Choose " + esc(pl.name) : "Coming soon"}</button>
-    </div>`).join("");
-  const ready = PREMIUM_PLANS.some(pl => pl.checkout);
+      <button class="reveal small" type="button" data-plan="${pl.id}"${payReady() && !PAY.busy ? "" : " disabled"}>${!payReady() ? "Coming soon" : PAY.busy === pl.id ? "Opening…" : "Start free trial"}</button>
+    </div>`).join("") + (hasPremium() ? "" : `<p class="ptrial">✦ Try Premium free for 7 days. Cancel any time before the trial ends and you pay nothing. ✦</p>`);
+  const ready = payReady();
   $("#premNote").innerHTML = hasPremium() ? "" : !ready ? "Payments are being set up. Premium will be ready very soon."
-    : ACC.user ? `Premium will be added to your account, <strong>${esc(accName() || ACC.user.email)}</strong>.` : `You will need a free account first, so Premium stays with you on every device. <a href="#account" data-premclose>Create one or sign in</a>.`;
+    : PAY.err ? esc(PAY.err) : ACC.user ? `Premium will be added to your account, <strong>${esc(accName() || ACC.user.email)}</strong>.` : `You will need a free account first, so Premium stays with you on every device. <a href="#account" data-premclose>Create one or sign in</a>.`;
 }
 function openPremium() {
   premFocus = document.activeElement; renderPlans();
@@ -1654,14 +1697,137 @@ function openPremium() {
   setTimeout(() => $("#premClose").focus(), 30);
 }
 function closePremium() { $("#premium").hidden = true; document.body.style.overflow = ""; if (premFocus && document.contains(premFocus)) premFocus.focus(); }
-function choosePlan(id) {
-  const pl = PREMIUM_PLANS.find(x => x.id === id); if (!pl || !pl.checkout) return;
+const PAY = { busy: "", err: "" };
+const payReady = () => !!ACC.cfg.stripe;
+async function authToken() {
+  if (!ACC.sb) return "";
+  const { data } = await ACC.sb.auth.getSession();
+  return data.session ? data.session.access_token : "";
+}
+async function postApi(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await authToken() }, body: JSON.stringify(body || {}) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.url) throw new Error(j.error || "Something went wrong. Please try again.");
+  return j.url;
+}
+/* Premium: Stripe's secure Checkout page. The server adds the 7-day free trial and links the payment to this account. */
+async function choosePlan(id) {
+  if (!payReady() || PAY.busy || !PREMIUM_PLANS.some(x => x.id === id)) return;
   if (!ACC.user) { closePremium(); location.hash = "#account"; return; }
-  /* Stripe Payment Links accept the email and the Supabase user id, so the webhook knows whose account to upgrade. */
-  const u = new URL(pl.checkout);
-  u.searchParams.set("prefilled_email", ACC.user.email);
-  u.searchParams.set("client_reference_id", ACC.user.id);
-  location.href = u.toString();
+  PAY.busy = id; PAY.err = ""; renderPlans();
+  try { location.href = await postApi("/api/checkout", { plan: id }); }
+  catch (e) { PAY.busy = ""; PAY.err = e.message; renderPlans(); }
+}
+/* Members change plan, update their card or cancel on Stripe's own page. */
+async function manageMembership() {
+  ACC.busy = true; ACC.msg = ""; renderAccount();
+  try { location.href = await postApi("/api/portal"); }
+  catch (e) { ACC.busy = false; ACC.msg = e.message; renderAccount(); }
+}
+/* Back from Checkout: Stripe tells our server within a few seconds, then the account shows Premium. */
+async function premiumCheck(n) {
+  if (!ACC.sb || !ACC.user) return;
+  await ACC.sb.auth.refreshSession().catch(() => {});
+  const { data } = await ACC.sb.auth.getUser().catch(() => ({ data: {} }));
+  if (data && data.user) ACC.user = data.user;
+  if (hasPremium()) { ACC.msg = "✦ Welcome to Premium! Every spread, questions, history and your AI tarot reader are now open. ✦"; cloudSync(); accRefresh(); return; }
+  if (n < 10) { ACC.msg = "Thank you! Adding Premium to your account…"; accRefresh(); setTimeout(() => premiumCheck(n + 1), 2500); }
+  else { ACC.msg = "Your payment went through. Premium can take a minute to appear. Close and reopen the app if it does not show soon."; accRefresh(); }
+}
+/* =========================================================
+   AI TAROT READER (Premium). Talks through the cards that were drawn.
+   The server (api/ai-reading.js) checks Premium and streams the reply.
+   ========================================================= */
+const AI = { key: "", d: null, msgs: [], live: null, err: "", retry: "", busy: false, focus: null };
+const AI_MAX = 20;
+const AI_FIRST = "Please give me a deeper reading of my cards.";
+function renderAiBoxes() {
+  document.querySelectorAll("[data-aibox]").forEach(box => {
+    const src = box.dataset.aibox;
+    if (src === "s") box.hidden = !$("#s-report").innerHTML.trim() || !!$("#s-report .empty");
+    if (box.hidden) return;
+    box.innerHTML = !hasPremium()
+      ? lockPanel("Talk to your AI tarot reader", "Get a deeper reading of these cards, and ask the AI tarot reader anything about them, like talking with a tarot expert. Part of <strong>Fairies Tell Premium</strong>.")
+      : `<div class="sheet plockbox aiinvite"><div class="plico" aria-hidden="true">🔮</div><h3>Talk to your AI tarot reader</h3>
+        <p>Get a deeper reading of these cards, then ask anything: what a card means for you, how the cards connect, or what to do next.</p>
+        ${ACC.cfg.ai ? `<button class="reveal" type="button" data-ai="${esc(src)}">✦ Start AI reading ✦</button>` : `<button class="reveal" type="button" disabled>Coming soon</button>`}</div>`;
+  });
+}
+function aiData(src) {
+  if (src === "f") return fairyData();
+  if (src === "s") return spreadData();
+  const e = hist().find(x => x.id === src.slice(2)); return e ? e.d : null;
+}
+/* The reading in words, for the AI tarot reader. */
+function aiReadingText(d) {
+  const L = [], card = (i, rev) => CARDS[i] ? `${CARDS[i].name}, ${rev ? "reversed" : "upright"}` : "unknown card";
+  if (d.t === "q") L.push("A question reading, done with a reader in the app.");
+  else L.push(`Spread: ${spreadById(d.s).name}. ${d.t === "f" ? "The person shuffled, cut and drew these cards themselves in the Fairy Reading." : "A reader laid these cards out in person and entered them in the app."}`);
+  if (d.d) L.push("Date: " + fmtDate(d.d));
+  if (d.n) L.push("Reading for: " + d.n);
+  if (d.t !== "q") {
+    const sp = spreadById(d.s);
+    (d.c || []).forEach((x, k) => { if (x && CARDS[x[0]] && sp.pos[k]) { const p = posOf(sp, k, d.d); L.push(`${k + 1}. ${p[0]} (${p[1]}): ${card(x[0], x[1])}. Position meaning: ${p[2]}`); } });
+  }
+  const qs = d.t === "q" ? (d.q || []).filter(x => x[1] !== "" && x[1] != null).map(x => [x[0] === -1 ? x[4] : QUESTIONS[x[0]][1], x[1], x[2]]) : (d.q || []);
+  if (qs.length) { L.push("", "Questions asked, with the card drawn for each:"); qs.forEach(x => L.push(`- "${x[0]}": ${card(x[1], x[2])}`)); }
+  return L.join("\n");
+}
+function aiMd(t) {
+  return esc(t.trim()).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?]|$)/g, "$1<em>$2</em>")
+    .split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
+}
+function openAi(src) {
+  const d = aiData(src); if (!d) return;
+  const key = JSON.stringify([d.t, d.s, d.d, d.c]);
+  if (key !== AI.key) Object.assign(AI, { key, msgs: [], live: null, err: "", retry: "" });
+  AI.d = d; AI.focus = document.activeElement;
+  $("#aiChat").hidden = false; document.body.style.overflow = "hidden";
+  aiRender();
+  if (!AI.msgs.length && !AI.busy) aiSend(AI_FIRST);
+  else setTimeout(() => $("#aiText").focus(), 30);
+}
+function closeAi() { $("#aiChat").hidden = true; document.body.style.overflow = ""; if (AI.focus && document.contains(AI.focus)) AI.focus.focus(); }
+function aiSuggestions() {
+  const d = AI.d || {}, rev = (d.c || []).some(x => x && x[1]) || (d.q || []).some(x => x && x[2]);
+  const asked = AI.msgs.map(m => m.content);
+  return ["How do my cards connect?", "What should I focus on now?", "What does this mean for love?", "What about work and money?", rev ? "Explain my reversed cards" : "What is the advice of this reading?"].filter(q => !asked.includes(q));
+}
+function aiRender() {
+  const log = $("#aiLog"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  const used = AI.msgs.filter(m => m.role === "user").length, full = used >= AI_MAX;
+  let h = `<p class="aiintro">Your AI tarot reader knows the cards you drew. For reflection and fun, not medical, legal or financial advice.</p>`;
+  h += AI.msgs.map(m => m.role === "user"
+    ? `<div class="aimsg me">${esc(m.content === AI_FIRST ? "Give me a deeper reading of my cards" : m.content)}</div>`
+    : `<div class="aimsg ai">${aiMd(m.content)}</div>`).join("");
+  if (AI.live !== null) h += AI.live ? `<div class="aimsg ai">${aiMd(AI.live)}</div>` : `<div class="aimsg ai typing" aria-label="The tarot reader is thinking"><span></span><span></span><span></span></div>`;
+  if (AI.err) h += `<div class="aierr">${esc(AI.err)} <button class="ghostlink" type="button" id="aiRetry">Try again</button></div>`;
+  if (full) h += `<p class="aiintro">You have asked ${AI_MAX} questions about this reading, the most for one reading. Start a new reading to keep talking.</p>`;
+  else if (used >= AI_MAX - 3 && !AI.busy) h += `<p class="aiintro">${AI_MAX - used} question${AI_MAX - used === 1 ? "" : "s"} left for this reading.</p>`;
+  log.innerHTML = h;
+  $("#aiSugg").scrollLeft = 0;
+  $("#aiSugg").innerHTML = AI.busy || full || AI.msgs.length < 2 ? "" : aiSuggestions().map(q => `<button type="button" data-aiq="${esc(q)}">${esc(q)}</button>`).join("");
+  $("#aiForm").querySelectorAll("textarea,button").forEach(el => el.disabled = AI.busy || full);
+  if (atEnd || AI.busy) log.scrollTop = log.scrollHeight;
+}
+async function aiSend(text) {
+  text = (text || "").trim();
+  if (AI.busy || !text || AI.msgs.filter(m => m.role === "user").length >= AI_MAX) return;
+  AI.msgs.push({ role: "user", content: text }); AI.busy = true; AI.err = ""; AI.live = ""; aiRender();
+  let out = "";
+  try {
+    const r = await fetch("/api/ai-reading", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await authToken() },
+      body: JSON.stringify({ reading: aiReadingText(AI.d), messages: AI.msgs }) });
+    if (!r.ok || !r.body) { const j = await r.json().catch(() => ({})); throw new Error(j.error || "The tarot reader could not answer just now."); }
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    for (;;) { const { done, value } = await rd.read(); if (done) break; out += dec.decode(value, { stream: true }); AI.live = out.replace("[[error]]", ""); aiRender(); }
+    if (out.includes("[[error]]")) { out = out.replace("[[error]]", "").trim(); if (!out) throw new Error("The tarot reader could not answer just now."); }
+    AI.msgs.push({ role: "assistant", content: out.trim() });
+  } catch (e) {
+    AI.msgs.pop(); AI.retry = text;
+    AI.err = e.message && !/fetch|network|load failed/i.test(e.message) ? e.message : "The connection dropped.";
+  }
+  AI.busy = false; AI.live = null; aiRender();
 }
 /* A Premium lock panel, used wherever a Premium feature would be */
 const lockPanel = (title, text) => `<div class="sheet plockbox"><div class="plico" aria-hidden="true">🔒</div><h3>${esc(title)}</h3><p>${text}</p><button class="gopremium" type="button" data-premium>✦ Upgrade to Premium ✦</button></div>`;
@@ -1881,7 +2047,7 @@ function revealSpread() {
   const d = spreadData();
   state.hid = histPut(state.hid, "s:" + sp.id, d); save();
   $("#s-report").innerHTML = spreadReport(d) + shareBlock(d);
-  renderSpreadMore();
+  renderSpreadMore(); renderAiBoxes();
   $("#s-report").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 function revealQuestions() {
@@ -2629,6 +2795,7 @@ function fairyFinish(scrollEl) {
   const box = $("#fRead"), sp = fSpread();
   box.insertAdjacentHTML("beforeend", fairySummary(F.sp, F.picks, today()) + `<p class="disclaimer">Tarot is a tool for reflection and guidance. It does not replace professional medical, legal or financial advice.</p>`);
   F.answered = []; F.hid = null; fairySave();
+  box.insertAdjacentHTML("beforeend", `<div class="aibox" data-aibox="f"></div>`); renderAiBoxes();
   say(sp.pos.length === 1 ? "Here is what the fairies see for you. Read it slowly, and see what feels true." : "That is your whole reading. The fairies’ message for you is at the end.");
   (scrollEl || box).scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
   F.stage = "read"; F.busy = false;
@@ -2809,6 +2976,7 @@ function start() {
     if (e.target.closest("#accOut")) accOut();
     if (e.target.closest("#accAgain")) { ACC.sent = ""; ACC.msg = ""; renderAccount(); }
     const m = e.target.closest("[data-accmode]"); if (m) { ACC.mode = m.dataset.accmode; ACC.msg = ""; renderAccount(); }
+    if (e.target.closest("#accManage")) manageMembership();
     if (e.target.closest("#accRename")) { ACC.pendingName = accName(); ACC.user.user_metadata = Object.assign({}, ACC.user.user_metadata, { name: "" }); renderAccount(); }
   });
   accInit(); accRefresh();
@@ -2820,6 +2988,18 @@ function start() {
     const b = e.target.closest("[data-plan]"); if (b) choosePlan(b.dataset.plan);
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#premium").hidden) closePremium(); });
+  // AI tarot reader
+  document.addEventListener("click", e => { const b = e.target.closest("[data-ai]"); if (b) openAi(b.dataset.ai); });
+  $("#aiClose").onclick = closeAi;
+  $("#aiChat").addEventListener("click", e => {
+    if (e.target.id === "aiChat") closeAi();
+    const q = e.target.closest("[data-aiq]"); if (q) aiSend(q.dataset.aiq);
+    if (e.target.closest("#aiRetry")) aiSend(AI.retry);
+  });
+  $("#aiForm").addEventListener("submit", e => { e.preventDefault(); const t = $("#aiText"); if (t.value.trim() && !AI.busy) { aiSend(t.value); t.value = ""; t.style.height = ""; } });
+  $("#aiText").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(hover: hover)").matches) { e.preventDefault(); $("#aiForm").requestSubmit(); } });
+  $("#aiText").addEventListener("input", e => { const t = e.target; t.style.height = ""; t.style.height = Math.min(t.scrollHeight, 120) + "px"; });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#aiChat").hidden) closeAi(); });
   // Home: search, tiles, card details
   $("#hSearch").addEventListener("input", e => homeSearch(e.target.value));
   $("#hResults").addEventListener("click", e => {

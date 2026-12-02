@@ -1,0 +1,10 @@
+{
+  "name": "fairies-tell",
+  "private": true,
+  "description": "Fairies Tell tarot app. The page is index.html; the api folder holds the Vercel server functions.",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
+    "stripe": "23.2.0"
+  }
+}

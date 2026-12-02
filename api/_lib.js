@@ -64,6 +64,20 @@ async function getUserAdmin(userId) {
   return r.ok ? r.json() : null;
 }
 
+// Every account (Supabase Auth admin list, 1000 per page).
+async function allUsers() {
+  const out = [];
+  for (let page = 1; page <= 50; page++) {
+    const r = await fetch(supaUrl() + "/auth/v1/admin/users?page=" + page + "&per_page=1000", { headers: { apikey: supaAdmin(), Authorization: "Bearer " + supaAdmin() } });
+    if (!r.ok) throw new Error("Supabase users: " + r.status + " " + (await r.text()).slice(0, 200));
+    const j = await r.json();
+    const list = Array.isArray(j) ? j : j.users || [];
+    out.push(...list);
+    if (list.length < 1000) break;
+  }
+  return out;
+}
+
 // The address the visitor is using (fairiestell.com, www, or a preview), so
 // Stripe sends them back to the same place.
 function origin(req) {
@@ -79,4 +93,4 @@ function stripe() {
   return stripeClient;
 }
 
-module.exports = { pick, supaUrl, supaAnon, supaAdmin, send, readRaw, readJson, currentUser, isPremium, setAppMeta, getUserAdmin, origin, stripe };
+module.exports = { pick, supaUrl, supaAnon, supaAdmin, send, readRaw, readJson, currentUser, isPremium, setAppMeta, getUserAdmin, allUsers, origin, stripe };

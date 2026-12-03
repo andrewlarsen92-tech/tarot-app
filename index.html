@@ -614,7 +614,12 @@ body.client .tabbar { display: none; }
 .plico { font-size: 2rem; }
 [data-section="questions"].plocked > :not(.intro):not(.qlock) { display: none !important; }
 [data-section="questions"]:not(.plocked) .qlock { display: none; }
-.smore { margin-top: 18px; }
+.smore { margin-top: 18px; display: grid; gap: 18px; }
+.oneq h3 { font-size: 1.45rem; color: var(--cream); margin: 4px 0 6px; text-align: center; }
+.oneq .onesub { margin: 0 auto 14px; max-width: 46ch; text-align: center; color: var(--cream); }
+.oneq .onebank { display: grid; gap: 6px; }
+.oneq .actions { margin-top: 14px; }
+.oneq .onerep { margin-top: 14px; padding: 0; border: 0; box-shadow: none; background: none; }
 /* AI tarot reader */
 .aibox { margin-top: 18px; }
 .aiinvite .reveal { margin-top: 4px; }
@@ -1085,7 +1090,7 @@ CARDS.forEach(c => c.id = c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
    3. COMMON QUESTIONS
    ========================================================= */
 const CATS = {
-  love: "Love", money: "Money", career: "Career", health: "Health & wellbeing",
+  love: "Love", friends: "Friends", money: "Money", career: "Career", health: "Health & wellbeing",
   home: "Home & family", growth: "Personal growth", general: "General"
 };
 const QUESTIONS = [
@@ -1108,10 +1113,17 @@ const QUESTIONS = [
   ["growth","What should I focus on to find my purpose?"],
   ["growth","What do I need to let go of?"],
   ["general","What will the next three months bring?"],
-  ["general","Should I take the opportunity or decision I am facing?"]
+  ["general","Should I take the opportunity or decision I am facing?"],
+  ["friends","Is this friendship good for me?"],
+  ["friends","How does my friend really feel about me?"],
+  ["friends","Will I make new friends soon?"],
+  ["friends","Can I mend things with a friend after a falling out?"],
+  ["friends","Can I trust this friend with what is on my heart?"],
+  ["friends","Is it time to let this friendship go?"]
 ];
 const LENS = {
   love: ["In matters of the heart, this card brings an encouraging sign: ", "In matters of the heart, there is something to work through first: "],
+  friends: ["In your friendships, this card shows ", "In your friendships, there is something to look at first: "],
   money: ["Where money is concerned, this card points to ", "Where money is concerned, be mindful of "],
   career: ["For your work and career, this card highlights ", "For your work and career, watch for "],
   health: ["For your wellbeing, this card encourages ", "For your wellbeing, this card asks you to notice "],
@@ -1121,6 +1133,7 @@ const LENS = {
 };
 const SUIT_TIE = {
   love: { Cups: "Cups are the suit of the heart, which makes this card especially meaningful for love.", Pentacles: "Pentacles here point to steadiness and commitment over quick romance.", Swords: "Swords ask for honest communication between you.", Wands: "Wands bring passion and chemistry into the picture." },
+  friends: { Cups: "Cups are the suit of the heart, so this card speaks warmly about the bond between you.", Pentacles: "Pentacles point to a loyal, steady friendship you can rely on.", Swords: "Swords ask for an honest talk to clear the air between you.", Wands: "Wands bring fun, shared adventures and new energy into your friendships." },
   money: { Pentacles: "Pentacles are the suit of money and work, so this answer speaks very directly to your finances.", Cups: "Cups suggest your feelings about money matter as much as the numbers.", Swords: "Swords ask you to think clearly and check the facts before acting.", Wands: "Wands favour bold, energetic moves." },
   career: { Wands: "Wands are the suit of ambition, a strong sign for career drive.", Pentacles: "Pentacles favour steady, practical progress at work.", Swords: "Swords point to decisions, communication and strategy at work.", Cups: "Cups suggest choosing work that feels fulfilling, not only well paid." },
   health: { Pentacles: "Pentacles relate to the body, routines and physical care.", Cups: "Cups point to emotional wellbeing and rest.", Swords: "Swords show the effect of stress and the mind on the body.", Wands: "Wands relate to energy levels and vitality." },
@@ -2115,16 +2128,55 @@ function applyLocks() {
   const prem = hasPremium();
   const qs = $('[data-section="questions"]');
   qs.classList.toggle("plocked", !prem);
-  $("#qLock").innerHTML = prem ? "" : lockPanel("Questions is a Premium feature", "Pick from 20 common questions about love, money, work, health and more, or type your own, and draw a card to answer each one. Upgrade to Premium to ask the cards anything.");
+  $("#qLock").innerHTML = prem ? "" : lockPanel("Questions is a Premium feature", "Pick from common questions about love, friends, money, work, health and more, or type your own, and draw a card to answer each one. Free readings can ask one question on the In Person tab, under the reading. Upgrade to Premium to ask the cards as many as you like.");
   renderSpreadMore();
 }
-/* Under an In Person reading: ask the cards more questions (Premium) */
+/* Under an In Person reading: ask the cards more questions (Premium), or one question (free) */
+let oneCat = "love";
 function renderSpreadMore() {
   const box = $("#sMore"); if (!box) return;
   box.hidden = !$("#s-report").innerHTML.trim();
-  box.innerHTML = hasPremium()
-    ? `<div class="sheet plockbox"><h3>Ask the cards more questions</h3><p>Love, money, work, health or anything on their heart. Draw a card for each question.</p><a class="reveal" href="#questions">✦ Ask more questions ✦</a></div>`
-    : lockPanel("Ask the cards more questions", "Asking the cards about love, money, work, health or anything on their heart is part of <strong>Fairies Tell Premium</strong>.");
+  if (hasPremium()) { box.innerHTML = `<div class="sheet plockbox"><h3>Ask the cards more questions</h3><p>Love, friends, money, work, health or anything on their heart. Draw a card for each question.</p><a class="reveal" href="#questions">✦ Ask more questions ✦</a></div>`; return; }
+  box.innerHTML = `<div class="sheet oneq" id="oneQ"></div>` + lockPanel("Want to ask more questions?", "Free readings include one question. Asking the cards as many questions as you like is part of <strong>Fairies Tell Premium</strong>.");
+  renderOneQ();
+}
+/* The free question: pick one preset or type your own, choose the card drawn, reveal the answer */
+function renderOneQ() {
+  const el = $("#oneQ"); if (!el) return;
+  const x = state.one;
+  let h = `<h3>Ask the cards one question</h3><p class="onesub">Free with every reading. Pick a question or type your own, then choose the card that was drawn.</p>`;
+  if (!x) {
+    const cats = Object.entries(CATS).filter(([k]) => QUESTIONS.some(q => q[0] === k));
+    h += `<div class="cats" role="toolbar" aria-label="Question topics">${cats.map(([k, v]) => `<button type="button" class="cat" data-onecat="${k}" aria-pressed="${oneCat === k}"><span class="ico" aria-hidden="true">${CAT_ICON[k]}</span>${esc(v)}</button>`).join("")}</div>
+      <div class="qbank onebank">${QUESTIONS.map((q, i) => q[0] === oneCat ? `<button type="button" class="qopt" data-oneq="${i}"><span class="ico" aria-hidden="true">${CAT_ICON[q[0]]}</span><span>${esc(q[1])}</span><span class="plus" aria-hidden="true">+</span></button>` : "").join("")}</div>
+      <form class="custom" id="oneForm"><input type="text" id="oneText" placeholder="Or type your client's own question" aria-label="Your own question" maxlength="200"><button class="secondary small" type="submit">Ask</button></form>`;
+  } else {
+    const c = x.i != null ? CARDS[x.i] : null, text = x.qi === -1 ? x.text : QUESTIONS[x.qi][1];
+    h += `<div class="qitem">
+      ${slotCardBtn("o0", x, text)}
+      <div style="min-width:0">
+        <div class="qhead"><div><div class="qcat">${esc(x.qi === -1 ? "Own question" : CATS[QUESTIONS[x.qi][0]])}</div><div class="qtext">${esc(text)}</div></div>
+        <button type="button" class="remove" data-oneclear aria-label="Change the question">✕</button></div>
+        <div class="cname">${c ? esc(c.name) : `<span class="tap">Tap the card to choose what was drawn</span>`}</div>
+        ${c ? `<div class="chiprow"><button type="button" class="chip" data-rev="o0" aria-pressed="${x.rev ? "true" : "false"}">${x.rev ? "↻ Reversed" : "Upright"}</button></div>` : ""}
+      </div></div>
+      <div class="actions"><button class="reveal" type="button" id="oneGo">✦ Reveal the answer ✦</button></div>
+      <p class="status" id="oneStatus"></p>`;
+  }
+  el.innerHTML = h + `<div id="oneReport" aria-live="polite"></div>`;
+  flipIn();
+}
+function oneData() { const x = state.one; return { t: "q", n: state.client.trim(), d: state.date, q: [x.qi === -1 ? [-1, x.i, x.rev, "", x.text] : [x.qi, x.i, x.rev]] }; }
+function revealOneQ() {
+  const x = state.one; if (!x) return;
+  if (x.i == null) { $("#oneStatus").textContent = "Tap the card to choose what was drawn first."; return; }
+  $("#oneStatus").textContent = "";
+  const d = oneData(), text = x.qi === -1 ? x.text : QUESTIONS[x.qi][1];
+  const first = !state.ohid;
+  state.ohid = histPut(state.ohid, "q", d); save();
+  if (first) track("question", x.qi === -1 ? qTopic(text) : CATS[QUESTIONS[x.qi][0]], null, { mode: "inperson", text, preset: x.qi !== -1 });
+  $("#oneReport").innerHTML = `<div class="sheet onerep">${questionsReport(d)}${shareBlock(d)}</div>`;
+  $("#oneReport").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 /* Free spreads: once a day each */
 const usedToday = id => !hasPremium() && store.get("ft.daily", {})[id] === today();
@@ -2182,7 +2234,7 @@ function closeSpreadInfo() { $("#spInfo").hidden = true; document.body.style.ove
 function useSpread(id) {
   const sp = spreadById(id);
   if (state.sp !== sp.id || state.spread.length !== sp.pos.length) {
-    state.sp = sp.id; state.spread = sp.pos.map(() => ({ i: null, rev: 0, note: "" })); state.hid = null; save();
+    state.sp = sp.id; state.spread = sp.pos.map(() => ({ i: null, rev: 0, note: "" })); state.hid = null; state.one = null; state.ohid = null; save();
   }
   $("#spTitle").textContent = sp.id === "ppf" ? "Past · Present · Future" : sp.name;
   $("#spTap").textContent = sp.pos.length === 1 ? "Tap the card to choose the one that was drawn." : "Tap each card to choose the one that was drawn.";
@@ -2197,8 +2249,8 @@ function useSpread(id) {
    ========================================================= */
 const SLOT_KEYS = ["past", "present", "future"];
 const SLOT_SUB = { past: "what shaped you", present: "where you stand", future: "where it leads" };
-const CAT_ICON = { love: "♡", money: "✪", career: "✣", health: "❦", home: "⌂", growth: "☽", general: "✶" };
-const blank = sp => ({ client: "", date: today(), focus: "", sp: spreadById(sp || "ppf").id, spread: spreadById(sp || "ppf").pos.map(() => ({ i: null, rev: 0, note: "" })), qs: [], hid: null, qhid: null });
+const CAT_ICON = { love: "♡", friends: "✿", money: "✪", career: "✣", health: "❦", home: "⌂", growth: "☽", general: "✶" };
+const blank = sp => ({ client: "", date: today(), focus: "", sp: spreadById(sp || "ppf").id, spread: spreadById(sp || "ppf").pos.map(() => ({ i: null, rev: 0, note: "" })), qs: [], hid: null, qhid: null, one: null, ohid: null });
 let state = store.get("tarot.draft", null) || blank();
 if (!state.spread || !state.qs) state = blank();
 if (!state.sp || state.spread.length !== spreadById(state.sp).pos.length) { state.sp = spreadById(state.sp || "ppf").id; state.spread = spreadById(state.sp).pos.map((_, k) => state.spread[k] || { i: null, rev: 0, note: "" }); }
@@ -2272,8 +2324,8 @@ function renderChosen() {
 }
 function renderQuestions() { renderCats(); renderBank(); renderChosen(); }
 
-function target(key) { return key[0] === "s" ? state.spread[+key.slice(1)] : state.qs[+key.slice(1)]; }
-function rerender(key) { key[0] === "s" ? renderTable() : renderChosen(); }
+function target(key) { return key[0] === "s" ? state.spread[+key.slice(1)] : key[0] === "o" ? state.one : state.qs[+key.slice(1)]; }
+function rerender(key) { key[0] === "s" ? renderTable() : key[0] === "o" ? renderOneQ() : renderChosen(); }
 
 /* ---------- Deck picker ---------- */
 let deckKey = null, deckSuit = "all", deckRev = 0, lastFocus = null;
@@ -3350,6 +3402,19 @@ function start() {
   $("#customForm").addEventListener("submit", e => {
     e.preventDefault(); const t = $("#customText").value.trim(); if (!t) return;
     state.qs.push({ qi: -1, text: t, i: null, rev: 0, note: "" }); $("#customText").value = ""; save(); renderChosen();
+  });
+
+  // The free In Person question
+  $("#sMore").addEventListener("click", e => {
+    const c = e.target.closest("[data-onecat]"); if (c) { oneCat = c.dataset.onecat; renderOneQ(); return; }
+    const q = e.target.closest("[data-oneq]"); if (q) { state.one = { qi: +q.dataset.oneq, i: null, rev: 0, note: "" }; state.ohid = null; save(); renderOneQ(); return; }
+    if (e.target.closest("[data-oneclear]")) { state.one = null; state.ohid = null; save(); renderOneQ(); return; }
+    if (e.target.closest("#oneGo")) revealOneQ();
+  });
+  $("#sMore").addEventListener("submit", e => {
+    if (e.target.id !== "oneForm") return; e.preventDefault();
+    const t = $("#oneText").value.trim(); if (!t) return;
+    state.one = { qi: -1, text: t, i: null, rev: 0, note: "" }; state.ohid = null; save(); renderOneQ();
   });
 
   // Shared clicks: open deck, flip orientation, remove question, copy, print
